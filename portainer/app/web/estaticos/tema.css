@@ -1,0 +1,574 @@
+/* Tema FONPESCA — clara "tienda del pescador" (docs/02 §7 v5): contenido claro
+   con tarjetas blancas sobre fondo gris, sidebar verde agua (teal), verde
+   institucional como color primario y azul para acentos y enlaces.
+   Los PDFs conservan su azul propio (docs/06 §4). */
+/* color-scheme: los controles nativos (scrollbars, selects, date pickers)
+   se pintan con la paleta clara en vez del gris del sistema oscuro. */
+:root {
+  color-scheme: light;
+  --fondo: #F5F7FA;
+  --superviso: #FFFFFF;
+  --borde: #E1E7EF;
+  --texto: #1F2A37;
+  --texto-tenue: #66707E;
+  --destacado: #1D5BD6;
+  --acento: #2FA44F;
+  --mar: #1D5BD6;
+  --error: #D6453D;
+  --ok: #1E8A50;
+  --ambar: #B26B00;
+  /* sidebar verde agua (petición del usuario 2026-10-13) */
+  --lateral: #0E3B37;
+  --lateral-borde: #092A27;
+  --lateral-activo: #17544E;
+  --lateral-texto: #C9E7E2;
+  --lateral-tenue: #8FBFB7;
+  --lateral-enlace: #7FE0D2;
+  --lateral-cta: #0FA08E;
+  --lateral-cta-hover: #0B8578;
+  --lateral-marca: #45D6C3;
+  /* elevación */
+  --sombra-1: 0 1px 2px rgba(15, 23, 42, .05);
+  --sombra-2: 0 18px 36px -26px rgba(15, 23, 42, .40);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  background-image: linear-gradient(180deg, #E8EDF5 0, rgba(232, 237, 245, 0) 380px);
+  color: var(--texto);
+  font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+a { color: var(--destacado); }
+a:hover { color: #1543A0; }
+
+h1 { color: var(--texto); font-size: 1.35rem; margin: 0 0 .75rem; }
+h2 { color: var(--texto); font-size: 1.05rem; margin: 0 0 .6rem; }
+
+:focus-visible { outline: 2px solid var(--lateral-cta); outline-offset: 2px; }
+
+/* iconos de línea (sprite de base.html) */
+.ico {
+  fill: none; stroke: currentColor; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round;
+  width: 16px; height: 16px; flex: none;
+}
+
+/* ---------- sidebar global (estático y moderno — petición 2026-10-13) ---------- */
+/* "déjalo estático": sin plegado ni botón-logo — el menú queda anclado a la
+   izquierda (sticky, 100vh), siempre desplegado y con scroll propio en el
+   cuerpo; el pie (Emitir Reporte + sesión) vive fuera del scroll, abajo. */
+.aplicacion { display: flex; align-items: flex-start; min-height: 100vh; }
+.sidebar {
+  display: flex; flex-direction: column; gap: 0;
+  position: sticky; top: 0; height: 100vh;
+  width: 256px; flex: 0 0 256px;
+  background:
+    radial-gradient(140% 55% at 100% 0%, rgba(69, 214, 195, .12), transparent 55%),
+    var(--lateral);
+  border-right: 1px solid var(--lateral-borde); padding: 0;
+}
+
+/* cabecera: logo en chip blanco + identidad (estática, sin toggle) */
+.sidebar-cabecera {
+  padding: .95rem .9rem .85rem;
+  border-bottom: 1px solid rgba(255, 255, 255, .09);
+}
+.marca { display: flex; align-items: center; gap: .7rem; text-decoration: none; }
+.marca-img {
+  height: 40px; background: #fff; padding: .3rem .5rem; border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .28); display: block;
+}
+.marca-texto { display: flex; flex-direction: column; line-height: 1.3; }
+.marca-texto strong { color: #fff; font-size: .88rem; letter-spacing: .02em; }
+.marca-texto small {
+  color: var(--lateral-tenue); font-size: .62rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .16em;
+}
+
+/* cuerpo con scroll propio (la barra fina complementa el verde agua) */
+.sidebar-contenido {
+  display: flex; flex-direction: column; gap: .9rem;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  padding: .9rem .8rem 1rem;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .24) transparent;
+}
+.sidebar-contenido::-webkit-scrollbar { width: 6px; }
+.sidebar-contenido::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border-radius: 999px; }
+
+.nav-etiqueta {
+  margin: .4rem 0 .1rem; font-size: .63rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .18em; color: var(--lateral-tenue);
+}
+
+/* CTA aqua con degradado y sombra (verde agua armonizado) */
+.cta-lateral {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  background: linear-gradient(135deg, var(--lateral-cta), var(--lateral-cta-hover));
+  color: #fff; border-radius: 11px;
+  padding: .65rem .8rem; font-size: .89rem; font-weight: 600; text-decoration: none;
+  box-shadow: 0 10px 20px -12px rgba(15, 160, 142, .65);
+}
+.cta-lateral:hover { filter: brightness(1.07); color: #fff; }
+.cta-lateral .ico { width: 17px; height: 17px; }
+
+.nav-lateral { display: flex; flex-direction: column; gap: .2rem; }
+.nav-enlace {
+  display: flex; align-items: center; gap: .7rem;
+  color: var(--lateral-texto); text-decoration: none;
+  padding: .53rem .7rem; border-radius: 10px; font-size: .9rem;
+  transition: background-color .15s ease, color .15s ease;
+}
+.nav-enlace .ico { width: 18px; height: 18px; opacity: .85; }
+.nav-enlace:hover { color: #fff; background: rgba(255, 255, 255, .07); }
+.nav-enlace:hover .ico { opacity: 1; }
+.nav-enlace.activo {
+  color: #fff; background: var(--lateral-activo); font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--lateral-marca);
+}
+.nav-enlace.activo .ico { opacity: 1; color: var(--lateral-marca); }
+
+/* submódulo bajo "Asignaciones": sangría + marcador para que se lea como grupo */
+.nav-enlace.nav-sub {
+  padding-left: 1.55rem; gap: .5rem;
+  font-size: .84rem; opacity: .92;
+}
+.nav-sub-marca { color: var(--lateral-marca); font-size: .8rem; line-height: 1; }
+.nav-enlace.nav-sub.activo { padding-left: 1.55rem; }
+
+/* sesión + rol (avatar de iniciales lo añade app.js) */
+.sesion {
+  display: flex; align-items: center; gap: .6rem;
+  font-size: .85rem; color: var(--lateral-tenue);
+}
+.sesion-avatar {
+  width: 30px; height: 30px; flex: none; border-radius: 50%;
+  background: linear-gradient(135deg, var(--lateral-marca), var(--lateral-cta));
+  color: #07312C; font-size: .72rem; font-weight: 700; letter-spacing: .02em;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.sesion-nombre { color: #EAFFFB; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+.aviso-cambio { color: #F0C46A; font-size: .82rem; text-decoration: none; }
+.badge-rol {
+  border: 1px solid rgba(127, 224, 210, .45); border-radius: 999px;
+  padding: .05rem .6rem; font-size: .72rem; color: var(--lateral-enlace); flex: none;
+}
+
+/* pie del sidebar (Emitir Reporte + sesión): hermano del cuerpo, siempre abajo */
+.sidebar-pie {
+  flex: none; background: rgba(0, 0, 0, .16);
+  border-top: 1px solid rgba(255, 255, 255, .09);
+  padding: .8rem .8rem .9rem;
+  display: flex; flex-direction: column; gap: .55rem;
+}
+.btn-reporte { width: 100%; text-align: center; }
+
+/* ajustes de controles DENTRO del sidebar verde agua */
+.sidebar .btn {
+  background: transparent; border: 1px solid rgba(255, 255, 255, .28);
+  color: #D9EFEA; border-radius: 10px;
+}
+.sidebar .btn:hover { background: rgba(255, 255, 255, .10); color: #fff; }
+.sidebar .btn-primario { background: var(--lateral-cta); border-color: var(--lateral-cta); color: #fff; }
+.sidebar .btn-primario:hover { background: var(--lateral-cta-hover); color: #fff; }
+
+/* ---------- contenedores ---------- */
+/* Hijo flex de .aplicacion: `width` da el ancho en columna y `flex` crece en
+   fila; los márgenes auto siguen centrando cuando .contenedor choca con 1300px. */
+.contenedor {
+  flex: 1 1 auto; width: 100%; min-width: 0;
+  max-width: 1300px; margin: 0 auto; padding: 1.25rem 1rem 3rem;
+}
+.tarjeta {
+  background: var(--superviso); border: 1px solid var(--borde); border-radius: 16px;
+  padding: 1.15rem 1.25rem; box-shadow: var(--sombra-1), var(--sombra-2);
+}
+.rejilla-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1rem; }
+.fila { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.separador { border: 0; border-top: 1px solid var(--borde); margin: 1rem 0; }
+.tenue { color: var(--texto-tenue); }
+.destacado { color: var(--destacado); }
+.pequeno { font-size: .82rem; }
+
+/* ---------- KPI (tarjetas de resumen del Tablero, con profundidad) ---------- */
+/* 215px en vez de 250px: con 4 tarjetas, el mínimo anterior forzaba 3+1 y
+   dejaba la cuarta (Entregados) sola en una segunda fila. */
+.tarjetas-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.kpi {
+  position: relative; overflow: hidden;
+  background: linear-gradient(180deg, #FFFFFF, #FAFCFF);
+  border: 1px solid var(--borde); border-left: 4px solid var(--lateral-cta);
+  border-radius: 14px; padding: .95rem 1.1rem 1rem;
+  box-shadow: var(--sombra-1), var(--sombra-2);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, .06), 0 24px 44px -24px rgba(15, 23, 42, .45);
+}
+.kpi--disponibles { border-left-color: var(--acento); }
+.kpi--asignados { border-left-color: var(--ambar); }
+.kpi .etiqueta { display: block; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--texto-tenue); }
+.kpi .valor {
+  display: block; margin: .28rem 0 .6rem;
+  font-size: 2.05rem; font-weight: 700; line-height: 1; color: var(--lateral-cta-hover);
+  font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+}
+.kpi .pista { display: block; height: 6px; border-radius: 999px; background: #E9EEF5; overflow: hidden; }
+.kpi .pista i { display: block; height: 100%; border-radius: inherit; background: var(--lateral-cta); }
+.kpi--disponibles .pista i { background: var(--acento); }
+.kpi--asignados .pista i { background: var(--ambar); }
+/* Entregados: el estado que antes no tenía tarjeta */
+.kpi--entregados { border-left-color: var(--mar); }
+.kpi--entregados .pista i { background: var(--mar); }
+.kpi--entregados .valor { color: var(--mar); }
+.kpi .sub { display: block; font-size: .76rem; color: var(--texto-tenue); }
+.fila-titulo { justify-content: space-between; margin-bottom: .5rem; }
+.fila-titulo h2 { margin: 0; }
+
+/* ---------- rejilla del tablero (modelos + actividad) ---------- */
+.rejilla-tablero {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1rem; align-items: start;
+}
+.rejilla-tablero .tarjeta { min-width: 0; }
+.rejilla-tablero h2 { font-size: 1rem; }
+
+/* ---------- barras horizontales (motores por modelo) ---------- */
+.barras { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.barra {
+  display: grid; grid-template-columns: minmax(88px, auto) 1fr auto;
+  align-items: center; gap: .7rem;
+}
+.barra-nombre {
+  font-size: .84rem; font-weight: 600; color: var(--texto);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.barra-pista {
+  display: block; height: 9px; border-radius: 999px;
+  background: #EDF1F7; overflow: hidden;
+}
+.barra-pista i {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--lateral-cta), var(--acento));
+  transition: width .4s cubic-bezier(.4, 0, .2, 1);
+}
+.barra-valor {
+  font-size: .84rem; font-weight: 700; color: var(--texto);
+  font-variant-numeric: tabular-nums; min-width: 2.6ch; text-align: right;
+}
+
+/* ---------- actividad reciente ---------- */
+.actividad { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; }
+.actividad-item {
+  position: relative; display: grid; grid-template-columns: auto 1fr;
+  gap: .75rem; padding: .55rem 0;
+}
+.actividad-item:not(:last-child)::after {
+  content: ""; position: absolute; inset-inline-start: 4px; top: 1.5rem; bottom: -.1rem;
+  width: 1px; background: var(--borde);
+}
+.actividad-marca {
+  width: 9px; height: 9px; border-radius: 50%; margin-top: .42rem;
+  background: var(--lateral-cta); box-shadow: 0 0 0 3px rgba(15, 160, 142, .16);
+  flex: none;
+}
+.actividad-cuerpo { min-width: 0; }
+.actividad-linea {
+  margin: 0; font-size: .86rem; display: flex; flex-wrap: wrap;
+  align-items: center; gap: .4rem .5rem;
+}
+.actividad-linea strong { font-weight: 700; color: var(--texto); }
+.actividad-serial {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .8rem; color: var(--texto-tenue);
+}
+.actividad-meta { margin: .18rem 0 0; font-size: .76rem; color: var(--texto-tenue); }
+
+/* ---------- acentos y profundidad (tablero) ---------- */
+h1::before {
+  content: ""; display: inline-block; width: 5px; height: .95em; margin-right: .55rem;
+  border-radius: 3px; vertical-align: -.14em;
+  background: linear-gradient(180deg, var(--lateral-cta), var(--acento));
+}
+.acta h1::before, .login-tarjeta h1::before { display: none; }
+
+/* ---------- filtros (modernizados 2026-10-13 al estilo del sidebar) ---------- */
+/* Cualquier barra de filtros es ahora una tarjeta blanca elevada… */
+.filtros {
+  display: flex; flex-wrap: wrap; gap: .75rem 1rem; margin: 1rem 0; align-items: end;
+  background: var(--superviso); border: 1px solid var(--borde);
+  border-radius: 14px; padding: .85rem 1rem; box-shadow: var(--sombra-1);
+}
+/* …y la del Inventario suma el control segmentado de estados */
+.barra-filtros {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.5rem;
+  background: var(--superviso); border: 1px solid var(--borde);
+  border-radius: 16px; padding: .9rem 1.1rem;
+  box-shadow: var(--sombra-1), var(--sombra-2);
+  margin: 1rem 0;
+}
+.barra-filtros .filtros {
+  margin: 0; padding: 0; background: none; border: 0; border-radius: 0;
+  box-shadow: none; gap: .6rem 1.25rem;
+}
+.barra-filtros .paginacion { margin-top: 0; margin-left: auto; }
+/* chips de estado: pestañas segmentadas; el activo usa el teal del sidebar */
+.barra-filtros > .fila {
+  gap: .2rem; padding: .25rem; border-radius: 12px;
+  background: #EDF2F8; border: 1px solid var(--borde);
+}
+.barra-filtros .tab-estado {
+  border: 1px solid transparent; background: transparent; color: var(--texto-tenue);
+  border-radius: 9px; padding: .36rem .85rem; font-weight: 600; font-size: .84rem;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.barra-filtros .tab-estado:hover {
+  background: rgba(255, 255, 255, .85); color: var(--texto); border-color: #E3E9F1;
+}
+.barra-filtros .tab-estado.activo {
+  background: linear-gradient(135deg, var(--lateral-cta), var(--lateral-cta-hover));
+  border-color: transparent; color: #fff;
+  box-shadow: 0 6px 14px -8px rgba(15, 160, 142, .65);
+}
+.campo-filtro { display: flex; flex-direction: column; gap: .25rem; }
+.campo-filtro span {
+  font-size: .68rem; font-weight: 700; color: var(--texto-tenue);
+  text-transform: uppercase; letter-spacing: .07em;
+}
+
+input, select, textarea {
+  background: var(--superviso); border: 1px solid #DCE3EC; color: var(--texto);
+  border-radius: 10px; padding: .5rem .7rem; font: inherit; min-width: 0;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+input::placeholder { color: #9AA4B2; }
+input:disabled, select:disabled { opacity: .55; }
+/* foco con acento teal: armoniza con el sidebar verde agua */
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--lateral-cta);
+  box-shadow: 0 0 0 3px rgba(15, 160, 142, .16);
+}
+input[aria-invalid="true"]:focus {
+  border-color: var(--error); box-shadow: 0 0 0 3px rgba(214, 69, 61, .16);
+}
+input[type="checkbox"], input[type="radio"] {
+  width: 1rem; height: 1rem; padding: 0; accent-color: var(--lateral-cta);
+}
+
+/* ---------- botones (modernos; el primario lleva el teal del sidebar) ---------- */
+.btn {
+  background: var(--superviso); border: 1px solid #D5DDE8; color: #3B4757;
+  border-radius: 10px; padding: .48rem .9rem; cursor: pointer; font: inherit; font-size: .9rem;
+  text-decoration: none; display: inline-block;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.btn:hover { background: #F1FAF8; border-color: var(--lateral-cta); color: var(--lateral-cta-hover); }
+.btn-primario {
+  background: linear-gradient(135deg, var(--lateral-cta), var(--lateral-cta-hover));
+  border-color: transparent; color: #fff;
+  box-shadow: 0 8px 18px -12px rgba(15, 160, 142, .75);
+}
+.btn-primario:hover {
+  background: linear-gradient(135deg, var(--lateral-cta), var(--lateral-cta-hover));
+  filter: brightness(1.07); color: #fff;
+}
+.btn-peligro { border-color: var(--error); color: var(--error); }
+.btn-peligro:hover { background: rgba(214, 69, 61, .1); border-color: var(--error); color: var(--error); }
+.btn-sm { padding: .22rem .6rem; font-size: .8rem; border-radius: 8px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* ---------- tablas (borde suave, cabecera con degradado y hover teal) ---------- */
+.tabla-contenedor {
+  overflow-x: auto; border: 1px solid var(--borde); border-radius: 14px;
+  background: var(--superviso); box-shadow: var(--sombra-1), var(--sombra-2);
+}
+table { width: 100%; border-collapse: collapse; background: var(--superviso); }
+th, td { padding: .58rem .8rem; border-bottom: 1px solid #EDF1F7; text-align: left; white-space: nowrap; }
+th { color: var(--texto-tenue); font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; }
+thead th {
+  background: linear-gradient(180deg, #F6F9FC, #EFF4F9);
+  font-weight: 700; font-size: .72rem; letter-spacing: .07em;
+  border-bottom: 1px solid var(--borde);
+}
+.acta thead th { background: transparent; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.num { font-weight: 600; color: var(--texto); }
+/* Cebra sutil: con listas de 819 filas ayuda a seguir la línea de la vista.
+   Va ANTES del hover para que, a igual especificidad, el hover gane por orden. */
+tbody tr:nth-child(even) { background: #FAFBFD; }
+.acta tbody tr:nth-child(even) { background: transparent; }
+tbody tr { transition: background .12s ease; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #F1FAF8; }
+th.ordenable { cursor: pointer; }
+th.ordenable:hover { color: var(--lateral-cta-hover); }
+.vacio { text-align: center; color: var(--texto-tenue); padding: 1.5rem !important; }
+
+/* El serial de "Asignaciones vigentes" dispara la carga del formulario en vez
+   de navegar: era un <a> que secuestraba el clic de la fila entera. */
+.serial-cargar {
+  background: none; border: 0; padding: 0; margin: 0;
+  font: inherit; color: var(--destacado); text-decoration: underline;
+  cursor: pointer; text-align: left;
+}
+.serial-cargar:hover { color: #1543A0; }
+.acciones-fila { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+
+/* ---------- badges ---------- */
+.badge {
+  display: inline-block; border-radius: 999px; padding: .12rem .6rem;
+  font-size: .74rem; font-weight: 600; border: 1px solid;
+}
+.badge-disponible { color: var(--ok); border-color: rgba(30, 138, 80, .4); background: rgba(30, 138, 80, .1); }
+.badge-asignado { color: var(--ambar); border-color: rgba(178, 107, 0, .4); background: rgba(178, 107, 0, .1); }
+.badge-entregado { color: var(--mar); border-color: rgba(29, 91, 214, .4); background: rgba(29, 91, 214, .08); }
+.badge-ubicacion { color: var(--texto-tenue); border-color: var(--borde); background: transparent; font-weight: 400; }
+
+/* ---------- formularios ---------- */
+.formulario { display: grid; gap: .85rem; max-width: 620px; }
+.form-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; }
+label { display: block; font-size: .8rem; color: var(--texto-tenue); margin-bottom: .25rem; }
+label .req { color: var(--error); }
+input[aria-invalid="true"] { border-color: var(--error); }
+.error-campo, .error-inline { color: var(--error); font-size: .82rem; min-height: 1.1em; }
+fieldset { border: 1px solid var(--borde); border-radius: 12px; padding: .85rem 1rem; margin: 0; background: #FBFCFE; }
+legend { color: var(--lateral-cta-hover); font-size: .85rem; font-weight: 600; padding: 0 .4rem; }
+.radios { display: flex; gap: 1.1rem; }
+.radios label { display: inline-flex; gap: .35rem; align-items: center; color: var(--texto); }
+
+/* ---------- paginación ---------- */
+.paginacion { display: flex; gap: .6rem; justify-content: flex-end; align-items: center; margin-top: .7rem; color: var(--texto-tenue); font-size: .85rem; }
+
+/* ---------- modal (diálogo nativo) ---------- */
+dialog {
+  background: var(--superviso); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 12px;
+  padding: 1.35rem; width: min(92vw, 540px); border-radius: 16px;
+  box-shadow: 0 24px 60px -24px rgba(15, 23, 42, .35);
+}
+dialog::backdrop { background: rgba(15, 23, 42, .55); }
+dialog h2 { margin-top: 0; }
+.dialogo-acciones { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
+
+/* ---------- toast ---------- */
+#toast {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 50;
+  background: var(--superviso); border: 1px solid var(--borde);
+  border-left: 4px solid var(--lateral-cta); border-radius: 12px;
+  padding: .75rem 1.05rem; max-width: min(90vw, 420px); display: none;
+  box-shadow: 0 18px 40px -20px rgba(15, 23, 42, .45);
+}
+#toast.visible { display: block; }
+#toast.error { border-left-color: var(--error); }
+#toast.ok { border-left-color: var(--ok); }
+#toast .codigo { color: var(--destacado); font-weight: 700; margin-right: .4rem; }
+
+/* ---------- acceso ---------- */
+/* La tarjeta queda centrada vertical y horizontalmente en la ventana… */
+.login-pagina {
+  display: flex; align-items: center; justify-content: center;
+  min-height: calc(100vh - 4.25rem);   /* 100vh menos el padding de .contenedor */
+}
+.login-tarjeta {
+  max-width: 400px; margin: 1rem auto; background: var(--superviso);
+  border: 1px solid var(--borde); border-radius: 16px;
+  padding: 1.35rem 1.6rem 1.25rem;
+  box-shadow: var(--sombra-1), var(--sombra-2);
+}
+/* …y usuario, contraseña y botón, centrados dentro de la tarjeta */
+.login-tarjeta .formulario { text-align: center; }
+.login-tarjeta .formulario input {
+  display: block; width: 100%; max-width: 270px; margin: 0 auto; text-align: center;
+}
+.login-tarjeta .formulario .btn { justify-self: center; min-width: 200px; }
+.login-tarjeta .error-inline { text-align: center; }
+/* Estilos que antes iban inline en la plantilla (guía `css`: nada de valores
+   no triviales en atributos style). */
+.login-titulo { text-align: center; font-size: 1.35rem; line-height: 1.25; margin: 0; }
+.login-subtitulo {
+  text-align: center; margin: .35rem 0 0;
+  color: var(--texto-tenue); font-size: .84rem;
+}
+.login-formulario { max-width: none; margin-top: .95rem; }
+/* El logo dominaba la tarjeta (230px = 57% del ancho) y empujaba el botón
+   "Ingresar" fuera de la ventana. */
+.logo-login {
+  display: block; width: 150px; max-width: 100%; margin: 0 auto .9rem;
+  background: #fff; border: 1px solid var(--borde);
+  padding: .4rem .6rem; border-radius: 10px;
+}
+.banner-cambio {
+  background: rgba(244, 185, 66, .14); border: 1px solid rgba(244, 185, 66, .55);
+  color: #8A5A00; padding: .6rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: .9rem;
+}
+
+/* ---------- paginas de error ---------- */
+.error-pagina { text-align: center; margin-top: 12vh; }
+.error-pagina .codigo { font-size: 3.5rem; font-weight: 800; color: var(--destacado); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1024px) {
+  .filtros { flex-direction: column; align-items: stretch; }
+  .campo-filtro { width: 100%; }
+  .aplicacion { flex-direction: column; align-items: stretch; }
+  /* el sidebar deja de anclarse y su menú pasa a fila desplazable */
+  .sidebar {
+    position: static; height: auto; width: auto; flex: none;
+    border-right: 0; border-bottom: 1px solid var(--lateral-borde);
+  }
+  .sidebar-contenido { overflow: visible; }
+  .nav-etiqueta { display: none; }
+  .nav-lateral { flex-direction: row; overflow-x: auto; padding-bottom: .15rem; }
+  .nav-enlace { flex: none; white-space: nowrap; }
+}
+
+/* ---------- acta de entrega (impresible) ---------- */
+.acta { background: var(--superviso); border: 1px solid var(--borde); border-radius: 10px; padding: 1.5rem 1.75rem; }
+.acta-cabecera { display: flex; align-items: center; gap: 1rem; border-bottom: 2px solid var(--destacado); padding-bottom: .9rem; }
+.acta-cabecera img { height: 62px; background: #fff; border: 1px solid var(--borde); padding: .3rem .5rem; border-radius: 8px; }
+.acta-cabecera .instit { margin: 0; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--texto-tenue); }
+.acta-cabecera h1 { margin: .15rem 0 0; font-size: 1.3rem; letter-spacing: .04em; }
+.acta-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .6rem; margin: 1rem 0; }
+.acta-datos .dato { border: 1px solid var(--borde); border-radius: 8px; padding: .5rem .7rem; }
+.acta-datos .dato b { display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-tenue); font-weight: 600; }
+.acta table tfoot td { border-top: 2px solid var(--destacado); font-weight: 700; }
+.acta code { font-family: Consolas, "Courier New", monospace; color: var(--destacado); }
+.firmas { display: flex; gap: 2.5rem; margin: 2.6rem 0 .5rem; }
+.firma { flex: 1; text-align: center; font-size: .88rem; color: var(--texto-tenue); }
+.firma .linea { display: block; border-top: 1px solid var(--borde); margin: 2.6rem 0 .4rem; }
+.acta-obs { margin-top: 1rem; white-space: pre-wrap; }
+
+/* ---------- impresión (acta: azul institucional, igual que los PDFs) ---------- */
+/* ---------- movimiento reducido (WCAG 2.3.3) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body { background: #fff; color: #000; }
+  .sidebar, .no-imprimir, #toast { display: none !important; }
+  .contenedor { max-width: none; padding: 0; }
+  .acta { background: #fff; border: 0; padding: 0; color: #000; }
+  .acta h1, .acta h2 { color: #1B4F9C; }
+  .acta-cabecera { border-bottom-color: #1B4F9C; }
+  .acta table { background: #fff; }
+  .acta th, .acta td { border-bottom: 1px solid #999; color: #000; white-space: normal; }
+  .acta th { color: #1B4F9C; }
+  .acta code { color: #1B4F9C; }
+  .acta table tfoot td { border-top: 2px solid #1B4F9C; }
+  .acta-datos .dato { border-color: #999; }
+  .acta-datos .dato b, .tenue { color: #333; }
+  .firma { color: #000; }
+  .firma .linea { border-top-color: #000; }
+}

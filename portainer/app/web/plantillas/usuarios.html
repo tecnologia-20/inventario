@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+<h1>Usuarios y Roles</h1>
+
+<section class="tarjeta">
+  <h2>Alta de usuario</h2>
+  <form id="form-usuario" class="form-fila" style="align-items:end">
+    <div>
+      <label for="u-cuenta">Cuenta <span class="req">*</span></label>
+      <input id="u-cuenta" type="text" required maxlength="30" placeholder="operador1" style="text-transform:lowercase">
+    </div>
+    <div>
+      <label for="u-nombre">Nombre completo <span class="req">*</span></label>
+      <input id="u-nombre" type="text" required maxlength="120">
+    </div>
+    <div>
+      <label for="u-rol">Rol <span class="req">*</span></label>
+      <select id="u-rol">
+        <option value="OPERADOR">OPERADOR (sólo lectura)</option>
+        <option value="ADMIN">ADMIN (acceso total)</option>
+      </select>
+    </div>
+    <div>
+      <label for="u-password">Contraseña inicial <span class="req">*</span></label>
+      <input id="u-password" type="password" required minlength="8">
+    </div>
+    <div><button class="btn btn-primario" type="submit">Crear usuario</button></div>
+  </form>
+  <p class="error-inline" id="error-usuario" role="alert"></p>
+</section>
+
+<section class="tarjeta" style="margin-top:1rem">
+  <h2>Listado</h2>
+  <div class="tabla-contenedor">
+    <table>
+      <thead>
+        <tr><th>Cuenta</th><th>Nombre</th><th>Rol</th><th>Activo</th><th>Último acceso</th><th>Acciones</th></tr>
+      </thead>
+      <tbody id="cuerpo-usuarios"><tr><td class="vacio" colspan="6">Cargando…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function recargar() {
+  try {
+    const { items } = await api("/usuarios");
+    $("#cuerpo-usuarios").innerHTML = items.map((u) => `
+      <tr>
+        <td>${esc(u.usuario)}</td>
+        <td>${esc(u.nombre_completo)}</td>
+        <td>
+          <select data-rol="${u.id}" aria-label="Rol de ${esc(u.usuario)}">
+            <option value="ADMIN" ${u.rol === "ADMIN" ? "selected" : ""}>ADMIN</option>
+            <option value="OPERADOR" ${u.rol === "OPERADOR" ? "selected" : ""}>OPERADOR</option>
+          </select>
+        </td>
+        <td>${u.activo ? '<span class="badge badge-disponible">Sí</span>' : '<span class="badge badge-asignado">No</span>'}</td>
+        <td class="tenue">${fechaHora(u.ultimo_acceso) || "—"}</td>
+        <td>
+          <button class="btn btn-sm" data-activar="${u.id}" data-actual="${u.activo ? 1 : 0}" type="button">
+            ${u.activo ? "Desactivar" : "Activar"}
+          </button>
+          <button class="btn btn-sm" data-reset="${u.id}" type="button">Restablecer clave</button>
+        </td>
+      </tr>`).join("");
+
+    $$("[data-rol]").forEach((sel) => sel.addEventListener("change", () =>
+      cambiar(sel.dataset.rol, { rol: sel.value })));
+    $$("[data-activar]").forEach((btn) => btn.addEventListener("click", () =>
+      cambiar(btn.dataset.activar, { activo: btn.dataset.actual !== "1" })));
+    $$("[data-reset]").forEach((btn) => btn.addEventListener("click", async () => {
+      const dlg = prompt("Contraseña temporal (mínimo 8 caracteres):");
+      if (!dlg) return;
+      try {
+        await api(`/usuarios/${btn.dataset.reset}/restablecer`, { method: "POST", body: { password_temporal: dlg } });
+        notificar("Clave restablecida; el usuario deberá cambiarla en el próximo ingreso", "ok");
+        recargar();
+      } catch (err) { notificarError(err); }
+    }));
+  } catch (err) { notificarError(err); }
+}
+
+async function cambiar(usuarioId, campos) {
+  try {
+    await api(`/usuarios/${usuarioId}`, { method: "PUT", body: campos });
+    notificar("Usuario actualizado", "ok");
+    recargar();
+  } catch (err) {
+    notificarError(err);  // 409 ULTIMO_ADMIN se explica en el toast
+    recargar();
+  }
+}
+
+$("#form-usuario").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const error = $("#error-usuario");
+  error.textContent = "";
+  try {
+    await api("/usuarios", { method: "POST", body: {
+      usuario: $("#u-cuenta").value.trim(),
+      nombre_completo: $("#u-nombre").value.trim(),
+      rol: $("#u-rol").value,
+      password: $("#u-password").value,
+    }});
+    notificar("Usuario creado", "ok");
+    ev.target.reset();
+    recargar();
+  } catch (err) {
+    error.textContent = `${err.mensaje}${err.detalle?.length ? ` — ${err.detalle.join(", ")}` : ""}`;
+  }
+});
+
+recargar();
+</script>
+{% endblock %}

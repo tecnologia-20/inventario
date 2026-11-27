@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block titulo %}Ingreso de motores{% endblock %}
+{% block contenido %}
+<h1>Ingreso / Recepción de Motores</h1>
+
+<div class="fila" style="margin-bottom:1rem">
+  <button type="button" class="btn btn-sm modo-activo" id="modo-individual">Individual</button>
+  <button type="button" class="btn btn-sm" id="modo-lote">Lote</button>
+</div>
+
+<datalist id="modelos-parsun">
+  <option value="Parsun 9.8 HP"></option>
+  <option value="Parsun 15 HP"></option>
+  <option value="Parsun 25 HP 2T"></option>
+  <option value="Parsun 25 HP 4T"></option>
+  <option value="Parsun 30 HP"></option>
+  <option value="Parsun 40 HP 2T"></option>
+  <option value="Parsun 40 HP 4T"></option>
+  <option value="Parsun 60 HP"></option>
+</datalist>
+
+<!-- ============ individual ============ -->
+<div class="tarjeta" id="panel-individual">
+  <form id="form-individual" class="formulario">
+    <div class="form-fila">
+      <div>
+        <label for="serial">Serial <span class="req">*</span></label>
+        <input id="serial" type="text" required maxlength="40" placeholder="PARSUN-0001" style="text-transform:uppercase">
+      </div>
+      <div>
+        <label for="modelo">Modelo <span class="req">*</span></label>
+        <input id="modelo" type="text" required list="modelos-parsun" placeholder="Parsun 15 HP">
+      </div>
+    </div>
+    <div class="form-fila">
+      <div>
+        <label for="fecha_compra">Fecha de compra <span class="req">*</span></label>
+        <input id="fecha_compra" type="date" required>
+      </div>
+      <div>
+        <label for="fecha_entrada">Fecha de entrada <span class="req">*</span></label>
+        <input id="fecha_entrada" type="date" required>
+      </div>
+    </div>
+    <fieldset>
+      <legend>Ubicación inicial</legend>
+      <div class="radios">
+        <label><input type="radio" name="ubicacion" value="RESGUARDO" checked> Resguardo</label>
+        <label><input type="radio" name="ubicacion" value="ALMACEN"> Almacén</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Pata <span class="req">*</span></legend>
+      <div class="radios">
+        <label><input type="radio" name="pata" value="LARGA" required> Pata larga</label>
+        <label><input type="radio" name="pata" value="CORTA"> Pata corta</label>
+      </div>
+    </fieldset>
+    <div>
+      <label for="notas">Notas</label>
+      <input id="notas" type="text" maxlength="300">
+    </div>
+    <p class="error-inline" id="error-individual" role="alert"></p>
+    <div class="fila">
+      <button class="btn btn-primario" type="submit">Registrar motor</button>
+      <a class="btn" href="/motores">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<!-- ============ lote ============ -->
+<div class="tarjeta" id="panel-lote" hidden>
+  <form id="form-lote" class="formulario">
+    <div class="form-fila">
+      <div>
+        <label for="modelo-lote">Modelo <span class="req">*</span></label>
+        <input id="modelo-lote" type="text" required list="modelos-parsun">
+      </div>
+      <div>
+        <label for="notas-lote">Notas del lote</label>
+        <input id="notas-lote" type="text" maxlength="300">
+      </div>
+    </div>
+    <div class="form-fila">
+      <div>
+        <label for="fecha_compra-lote">Fecha de compra <span class="req">*</span></label>
+        <input id="fecha_compra-lote" type="date" required>
+      </div>
+      <div>
+        <label for="fecha_entrada-lote">Fecha de entrada <span class="req">*</span></label>
+        <input id="fecha_entrada-lote" type="date" required>
+      </div>
+    </div>
+    <fieldset>
+      <legend>Origen de los seriales</legend>
+      <div class="radios" style="margin-bottom:.6rem">
+        <label><input type="radio" name="origen" value="lista" checked> Lista (1 por línea)</label>
+        <label><input type="radio" name="origen" value="prefijo"> Prefijo + cantidad</label>
+      </div>
+      <div id="origen-lista">
+        <label for="seriales">Seriales <span class="req">*</span></label>
+        <textarea id="seriales" rows="6" style="width:100%"
+          placeholder="PARSUN-0001&#10;PARSUN-0002&#10;PARSUN-0003"></textarea>
+      </div>
+      <div id="origen-prefijo" class="form-fila" hidden>
+        <div>
+          <label for="prefijo">Prefijo <span class="req">*</span></label>
+          <input id="prefijo" type="text" placeholder="PARSUN" style="text-transform:uppercase">
+        </div>
+        <div>
+          <label for="cantidad">Cantidad <span class="req">*</span></label>
+          <input id="cantidad" type="number" min="1" max="500" placeholder="10">
+        </div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Ubicación inicial</legend>
+      <div class="radios">
+        <label><input type="radio" name="ubicacion-lote" value="RESGUARDO" checked> Resguardo</label>
+        <label><input type="radio" name="ubicacion-lote" value="ALMACEN"> Almacén</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Pata <span class="req">*</span></legend>
+      <div class="radios">
+        <label><input type="radio" name="pata-lote" value="LARGA" required> Pata larga</label>
+        <label><input type="radio" name="pata-lote" value="CORTA"> Pata corta</label>
+      </div>
+    </fieldset>
+    <p class="error-inline" id="error-lote" role="alert"></p>
+    <div class="fila">
+      <button class="btn btn-primario" type="submit">Registrar lote</button>
+      <a class="btn" href="/motores">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const hoy = new Date().toISOString().slice(0, 10);
+["fecha_entrada", "fecha_entrada-lote"].forEach((id) => { $("#" + id).value = hoy; });
+
+const btnIndividual = $("#modo-individual");
+const btnLote = $("#modo-lote");
+function modo(queLote) {
+  $("#panel-individual").hidden = queLote;
+  $("#panel-lote").hidden = !queLote;
+  btnLote.classList.toggle("modo-activo", queLote);
+  btnIndividual.classList.toggle("modo-activo", !queLote);
+}
+btnIndividual.addEventListener("click", () => modo(false));
+btnLote.addEventListener("click", () => modo(true));
+
+$$("input[name=origen]").forEach((r) => r.addEventListener("change", () => {
+  const esLista = $("input[name=origen]:checked").value === "lista";
+  $("#origen-lista").hidden = !esLista;
+  $("#origen-prefijo").hidden = esLista;
+}));
+
+function mostrarError(id, err) {
+  $(id).textContent = `${err.mensaje}${err.detalle?.length ? ` — ${err.detalle.join(", ")}` : ""}`;
+}
+
+$("#form-individual").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const error = $("#error-individual");
+  error.textContent = "";
+  try {
+    const motor = await api("/motores", {
+      method: "POST",
+      body: {
+        serial: $("#serial").value.trim(),
+        modelo: $("#modelo").value.trim(),
+        cantidad: 1,
+        fecha_compra: $("#fecha_compra").value,
+        fecha_entrada: $("#fecha_entrada").value,
+        ubicacion_fisica: $("input[name=ubicacion]:checked").value,
+        pata: $("input[name=pata]:checked").value,
+        notas: $("#notas").value.trim() || null,
+      },
+    });
+    notificar(`Motor ${motor.serial} registrado`, "ok");
+    location.href = `/motores/${encodeURIComponent(motor.serial)}`;
+  } catch (err) {
+    mostrarError("#error-individual", err);
+  }
+});
+
+$("#form-lote").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const error = $("#error-lote");
+  error.textContent = "";
+  const esLista = $("input[name=origen]:checked").value === "lista";
+  const cuerpo = {
+    modelo: $("#modelo-lote").value.trim(),
+    fecha_compra: $("#fecha_compra-lote").value,
+    fecha_entrada: $("#fecha_entrada-lote").value,
+    ubicacion_fisica: $("input[name=ubicacion-lote]:checked").value,
+    pata: $("input[name=pata-lote]:checked").value,
+    notas: $("#notas-lote").value.trim() || null,
+  };
+  if (esLista) {
+    cuerpo.seriales = $("#seriales").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    if (!cuerpo.seriales.length) { error.textContent = "Indique al menos un serial"; return; }
+  } else {
+    cuerpo.prefijo = $("#prefijo").value.trim();
+    cuerpo.cantidad = Number($("#cantidad").value) || null;
+  }
+  try {
+    const r = await api("/motores/lote", { method: "POST", body: cuerpo });
+    notificar(`Lote registrado: ${r.registrados} motores`, "ok");
+    location.href = "/motores";
+  } catch (err) {
+    // R7: lote atómico — nada quedó insertado
+    mostrarError("#error-lote", { ...err, mensaje: err.codigo === "SERIAL_DUPLICADO" ? `lote revertido: ${err.mensaje}` : err.mensaje });
+  }
+});
+</script>
+{% endblock %}

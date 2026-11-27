@@ -1,0 +1,24 @@
+# FONPESCA — stack para Portainer
+# Queda publicado en http://172.17.94.39:6559 (puerto del host -> 8081 del contenedor)
+#
+# Si al arrancar Docker avisa "address not available", verifica que 172.17.94.39
+# esté asignada a una interfaz del host o usa "0.0.0.0:6559:8081".
+
+services:
+  fonpesca:
+    image: fonpesca:1.0.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fonpesca
+    restart: unless-stopped
+    ports:
+      - "172.17.94.39:6559:8081"
+    volumes:
+      - parsun_datos:/datos
+    environment:
+      TZ: America/Caracas
+      PARSUN_DB: /datos/parsun.db
+
+volumes:
+  parsun_datos:

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Inventario de motores{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between">
+  <h1>Inventario de Motores</h1>
+  <div class="fila">
+    <a class="btn" href="/api/v1/reportes/inventario.csv" id="enlace-csv">Exportar CSV</a>
+    {% if es_admin %}
+    <a class="btn btn-primario" href="/motores/nuevo">＋ Ingreso de motores</a>
+    {% endif %}
+  </div>
+</div>
+<div id="zona-motores">
+  {% include "parciales/filtros_motores.html" %}
+  {% include "parciales/tabla_motores.html" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>iniciarListadoMotores();</script>
+{% endblock %}

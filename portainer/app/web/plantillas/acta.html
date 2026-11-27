@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block titulo %}Acta {{ numero }}{% endblock %}
+{% block contenido %}
+<div class="fila no-imprimir">
+  <button class="btn btn-primario" type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
+  <a class="btn" href="/reportes">Volver a reportes</a>
+</div>
+
+<article class="acta" id="acta">
+  <header class="acta-cabecera">
+    <img src="/estaticos/logo_fonpesca.jpg" alt="FONPESCA">
+    <div>
+      <p class="instit">FONPESCA — Fondo de Protección de Pesqueros y Acuicultores</p>
+      <h1>ACTA DE ENTREGA Nº <span id="acta-numero">{{ numero }}</span></h1>
+    </div>
+  </header>
+
+  <div class="acta-datos" id="datos-generales"></div>
+
+  <h2>Beneficiario</h2>
+  <div id="beneficiario"><p class="tenue">Cargando…</p></div>
+
+  <h2>Motores entregados</h2>
+  <div class="tabla-contenedor">
+    <table>
+      <thead>
+        <tr>
+          <th>Serial</th><th>Modelo</th><th>Cantidad</th>
+          <th>Estado</th><th>Beneficiario</th><th>Cédula/RIF</th><th>F. salida</th>
+        </tr>
+      </thead>
+      <tbody id="motores"></tbody>
+      <tfoot id="totales"></tfoot>
+    </table>
+  </div>
+
+  <div id="bloque-obs">
+    <h2>Observaciones</h2>
+    <p class="acta-obs tenue" id="observaciones"></p>
+  </div>
+
+  <div class="firmas">
+    <div class="firma"><span class="linea"></span>Entregó — FONPESCA</div>
+    <div class="firma"><span class="linea"></span><span id="firma-recibe">Recibió</span></div>
+  </div>
+
+  <p class="tenue pequeno" id="pie-acta"></p>
+</article>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const numeroActa = {{ numero|tojson }};
+
+function dato(etiqueta, valor) {
+  return `<div class="dato"><b>${etiqueta}</b>${valor ? esc(valor) : "—"}</div>`;
+}
+
+(async function cargarActa() {
+  try {
+    const datos = await api(`/reportes/acta/${encodeURIComponent(numeroActa)}`);
+    const acta = datos.acta || {};
+    const motores = datos.motores || [];
+    const m = motores[0] || {};
+
+    $("#acta-numero").textContent = datos.numero;
+    $("#datos-generales").innerHTML = [
+      dato("Fecha del acta", acta.fecha_acta ? fecha(acta.fecha_acta) : ""),
+      dato("Lugar", acta.lugar),
+      dato("Motores", String(datos.registros)),
+      dato("Emitida por", datos.usuario),
+      dato("Registrada el", acta.creado_en ? fechaHora(acta.creado_en) : ""),
+    ].join("");
+
+    const sexo = m.beneficiario_sexo === "M" ? "Hombre"
+               : m.beneficiario_sexo === "F" ? "Mujer" : "";
+    $("#beneficiario").innerHTML = `
+      <p><strong>${esc(m.beneficiario_nombre || "—")}</strong>
+         · ${esc(m.beneficiario_cedula || "—")}${sexo ? ` · ${sexo}` : ""}</p>
+      <p class="tenue pequeno">CONPPA: ${esc(m.conppa_nombre || "—")}
+         · ${esc(m.municipio || "—")}, ${esc(m.estado_geo || "—")}</p>`;
+
+    $("#motores").innerHTML = motores.map((mot) => `
+      <tr>
+        <td><code>${esc(mot.serial)}</code></td>
+        <td>${esc(mot.modelo || "")}</td>
+        <td>${mot.cantidad}</td>
+        <td>${esc(mot.estado)}</td>
+        <td>${esc(mot.beneficiario_nombre || "—")}</td>
+        <td>${esc(mot.beneficiario_cedula || "—")}</td>
+        <td>${mot.fecha_salida ? fecha(mot.fecha_salida) : "—"}</td>
+      </tr>`).join("");
+    const equipos = motores.reduce((suma, mot) => suma + (mot.cantidad || 0), 0);
+    $("#totales").innerHTML = `
+      <tr>
+        <td colspan="2">TOTAL</td><td>${equipos}</td>
+        <td colspan="4">${motores.length} motores</td>
+      </tr>`;
+
+    $("#firma-recibe").textContent = acta.recibido_por
+      ? `Recibió: ${acta.recibido_por}` : "Recibió";
+    if (acta.observaciones) {
+      $("#observaciones").textContent = acta.observaciones;
+    } else {
+      $("#bloque-obs").hidden = true;
+    }
+    $("#pie-acta").textContent =
+      `Generado por ${datos.usuario} el ${datos.generado} — Sistema de Control de Inventario y Trazabilidad · Motores Parsun.`;
+  } catch (err) {
+    notificarError(err);
+    $("#beneficiario").innerHTML =
+      '<p class="tenue">No se pudo cargar el acta. Verifique el número.</p>';
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titulo %}CONPPA{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between">
+  <h1>Consejos Comunales (CONPPA)</h1>
+  {% if es_admin %}
+  <a class="btn btn-primario" href="/conppas/nuevo">＋ Nuevo CONPPA</a>
+  {% endif %}
+</div>
+
+<div class="filtros">
+  <label class="campo-filtro"><span>Buscar</span>
+    <input type="search" id="buscar" placeholder="nombre o código" style="min-width:260px">
+  </label>
+</div>
+
+<div class="tabla-contenedor">
+  <table>
+    <thead><tr><th>Nombre</th><th>Código</th><th>Municipio</th><th>Estado</th><th></th></tr></thead>
+    <tbody id="cuerpo-conppas"><tr><td class="vacio" colspan="5">Cargando…</td></tr></tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function recargar() {
+  const q = $("#buscar").value.trim();
+  try {
+    const { items } = await api(`/conppas${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+    $("#cuerpo-conppas").innerHTML = items.length ? items.map((c) => `
+      <tr>
+        <td>${esc(c.nombre)}</td>
+        <td class="tenue">${esc(c.codigo || "—")}</td>
+        <td class="tenue">${esc(c.municipio || "—")}</td>
+        <td class="tenue">${esc(c.estado_geo || "—")}</td>
+        <td>{% if es_admin %}<button class="btn btn-sm btn-peligro" data-eliminar="${c.id}" type="button">Eliminar</button>{% endif %}</td>
+      </tr>`).join("")
+      : `<tr><td class="vacio" colspan="5">Sin registros</td></tr>`;
+    {% if es_admin %}
+    $$("[data-eliminar]").forEach((btn) => btn.addEventListener("click", async () => {
+      const c = await confirmarAccion({ titulo: "Eliminar CONPPA", texto: "Sólo es posible si no tiene motores ni beneficiarios asociados (409 EN_USO).", confirmarTexto: "Eliminar" });
+      if (!c) return;
+      try {
+        await api(`/conppas/${btn.dataset.eliminar}`, { method: "DELETE" });
+        notificar("CONPPA eliminado", "ok");
+        recargar();
+      } catch (err) { notificarError(err); }
+    }));
+    {% endif %}
+  } catch (err) { notificarError(err); }
+}
+
+let reloj = null;
+$("#buscar").addEventListener("input", () => { clearTimeout(reloj); reloj = setTimeout(recargar, 300); });
+recargar();
+</script>
+{% endblock %}

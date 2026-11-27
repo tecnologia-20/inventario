@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio de sesión{% endblock %}
+{% block cuerpo %}
+<main class="contenedor login-pagina">
+  <div class="login-tarjeta">
+    <img class="logo-login" src="/estaticos/logo_fonpesca.jpg" alt="FONPESCA — Fondo Pesquero y Acuícola de Venezuela">
+    <h1 class="login-titulo">Control de Inventario y Trazabilidad</h1>
+    <p class="login-subtitulo">Motores fuera de borda Parsun</p>
+    <form id="formulario-login" class="formulario login-formulario" autocomplete="on">
+      <div>
+        <label for="usuario">Usuario <span class="req">*</span></label>
+        <input id="usuario" name="usuario" type="text" required autofocus autocomplete="username">
+      </div>
+      <div>
+        <label for="password">Contraseña <span class="req">*</span></label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+      </div>
+      <p id="error-login" class="error-inline" role="alert"></p>
+      <button class="btn btn-primario" type="submit">Ingresar</button>
+    </form>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+$("#formulario-login").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const error = $("#error-login");
+  error.textContent = "";
+  try {
+    const datos = await api("/auth/login", {
+      method: "POST",
+      body: { usuario: $("#usuario").value.trim(), password: $("#password").value },
+    });
+    location.href = datos.usuario.debe_cambiar_pwd ? "/cambiar-password" : "/";
+  } catch (err) {
+    error.textContent = `${err.mensaje || "No fue posible iniciar sesión"}${err.detalle?.[0] ? ` — ${err.detalle[0]}` : ""}`;
+  }
+});
+</script>
+{% endblock %}

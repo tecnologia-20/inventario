@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block titulo %}Nuevo beneficiario{% endblock %}
+{% block contenido %}
+<h1>Alta de Beneficiario</h1>
+
+<div class="tarjeta">
+  <form id="form-beneficiario" class="formulario">
+    <div>
+      <label for="nombre">Nombre y apellido / Razón social <span class="req">*</span></label>
+      <input id="nombre" type="text" required maxlength="160">
+    </div>
+    <div class="form-fila">
+      <div>
+        <label for="cedula">Cédula / RIF <span class="req">*</span></label>
+        <input id="cedula" type="text" required maxlength="20" placeholder="V-12345678 / J-100000001" style="text-transform:uppercase">
+      </div>
+      <div>
+        <label for="tipo">Tipo <span class="req">*</span></label>
+        <select id="tipo">
+          <option value="NATURAL">Persona natural</option>
+          <option value="JURIDICO">Persona jurídica</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-fila">
+      <div id="campo-sexo">
+        <label for="sexo">Sexo <span class="req">*</span></label>
+        <select id="sexo">
+          <option value="M">Hombre (M)</option>
+          <option value="F">Mujer (F)</option>
+        </select>
+      </div>
+      <div id="campo-edad">
+        <label for="edad">Edad <span class="req">*</span></label>
+        <input id="edad" type="number" min="1" max="120" placeholder="45">
+      </div>
+    </div>
+    <div class="form-fila">
+      <div>
+        <label for="conppa">CONPPA (opcional)</label>
+        <input id="conppa" type="text" list="dl-conppas" maxlength="160"
+               placeholder="Escriba el nombre o deje vacío" autocomplete="off">
+        <datalist id="dl-conppas"></datalist>
+      </div>
+      <div></div>
+    </div>
+    <div class="form-fila">
+      <div>
+        <label for="estado-geo">Estado <span class="req">*</span></label>
+        <select id="estado-geo" required><option value="">Seleccione…</option></select>
+      </div>
+      <div>
+        <label for="municipio">Municipio <span class="req">*</span></label>
+        <select id="municipio" required disabled><option value="">Elija un estado</option></select>
+      </div>
+    </div>
+    <div class="form-fila">
+      <div>
+        <label for="telefono">Teléfono</label>
+        <input id="telefono" type="text" maxlength="40">
+      </div>
+      <div>
+        <label for="direccion">Dirección</label>
+        <input id="direccion" type="text" maxlength="200">
+      </div>
+    </div>
+    <p class="error-inline" id="error-beneficiario" role="alert"></p>
+    <div class="fila">
+      <button class="btn btn-primario" type="submit">Guardar beneficiario</button>
+      <a class="btn" href="/beneficiarios">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const selTipo = $("#tipo");
+selTipo.addEventListener("change", () => {
+  const juridico = selTipo.value === "JURIDICO";
+  $("#campo-sexo").hidden = juridico;
+  $("#campo-edad").hidden = juridico;
+});
+
+$("#estado-geo").addEventListener("change", () =>
+  cargarMunicipios($("#municipio"), $("#estado-geo").value));
+
+(async () => {
+  try {
+    const [estados, conppas] = await Promise.all([api("/catalogos/estados"), api("/conppas")]);
+    $("#estado-geo").innerHTML = `<option value="">Seleccione…</option>` +
+      estados.items.map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join("");
+    // CONPPA por escritura: el datalist sugiere, pero admite nombres nuevos
+    $("#dl-conppas").innerHTML =
+      conppas.items.map((c) => `<option value="${esc(c.nombre)}">`).join("");
+  } catch (err) { notificarError(err); }
+})();
+
+$("#form-beneficiario").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const error = $("#error-beneficiario");
+  error.textContent = "";
+  if (selTipo.value === "NATURAL" && !$("#edad").value) {
+    error.textContent = "Indique la edad de la persona natural";
+    return;
+  }
+  try {
+    const b = await api("/beneficiarios", { method: "POST", body: {
+      nombre_razon_social: $("#nombre").value.trim(),
+      cedula_rif: $("#cedula").value.trim(),
+      tipo: selTipo.value,
+      sexo: selTipo.value === "NATURAL" ? $("#sexo").value : null,
+      edad: selTipo.value === "NATURAL" ? Number($("#edad").value) : null,
+      conppa_nombre: $("#conppa").value.trim() || null,
+      municipio_id: Number($("#municipio").value),
+      telefono: $("#telefono").value.trim() || null,
+      direccion: $("#direccion").value.trim() || null,
+    }});
+    notificar(`Beneficiario ${b.nombre_razon_social} registrado`, "ok");
+    location.href = `/beneficiarios/${b.id}`;
+  } catch (err) {
+    error.textContent = `${err.mensaje}${err.detalle?.length ? ` — ${err.detalle.join(", ")}` : ""}`;
+  }
+});
+</script>
+{% endblock %}

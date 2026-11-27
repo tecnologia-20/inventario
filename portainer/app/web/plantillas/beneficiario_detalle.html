@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block titulo %}Beneficiario{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between">
+  <h1>Beneficiario</h1>
+  <a class="btn" href="/beneficiarios">◂ Volver</a>
+</div>
+
+<section class="tarjeta" aria-live="polite">
+  <h2>Datos</h2>
+  <div id="datos-beneficiario" class="pequeno">Cargando…</div>
+</section>
+
+<section class="tarjeta" style="margin-top:1rem">
+  <h2>Sus motores</h2>
+  <div class="tabla-contenedor">
+    <table>
+      <thead><tr><th>Serial</th><th>Modelo</th><th>Estado</th><th>Acta</th><th>Fecha salida</th></tr></thead>
+      <tbody id="cuerpo-motores"><tr><td class="vacio" colspan="5">Cargando…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const beneficiarioId = {{ beneficiario_id }};
+
+function campo(etiqueta, valor) {
+  return `<div><span class="tenue pequeno">${esc(etiqueta)}</span><br><span class="destacado">${valor}</span></div>`;
+}
+
+async function recargar() {
+  try {
+    const b = await api(`/beneficiarios/${beneficiarioId}`);
+    $("#datos-beneficiario").innerHTML = `
+      <div class="rejilla-2" style="gap:.7rem">
+        ${campo("Nombre / Razón social", esc(b.nombre_razon_social))}
+        ${campo("Cédula / RIF", esc(b.cedula_rif))}
+        ${campo("Tipo", esc(b.tipo))}
+        ${campo("Sexo", b.sexo === "M" ? "Hombre" : b.sexo === "F" ? "Mujer" : "—")}
+        ${campo("Edad", b.edad != null ? `${b.edad} años` : "—")}
+        ${campo("CONPPA", esc(b.conppa_nombre || "—"))}
+        ${campo("Municipio", esc(b.municipio || "—"))}
+        ${campo("Estado", esc(b.estado_geo || "—"))}
+        ${campo("Teléfono", esc(b.telefono || "—"))}
+        ${campo("Dirección", esc(b.direccion || "—"))}
+      </div>`;
+
+    const { items } = await api(`/motores?beneficiario_id=${beneficiarioId}&por_pagina=200`);
+    $("#cuerpo-motores").innerHTML = items.length ? items.map((m) => `
+      <tr>
+        <td><a href="/motores/${encodeURIComponent(m.serial)}">${esc(m.serial)}</a></td>
+        <td>${esc(m.modelo)}</td>
+        <td>${badgeEstado(m.estado)}</td>
+        <td class="tenue">${esc(m.numero_acta || "—")}</td>
+        <td class="tenue">${fecha(m.fecha_salida)}</td>
+      </tr>`).join("")
+      : `<tr><td class="vacio" colspan="5">Sin motores asignados</td></tr>`;
+  } catch (err) {
+    notificarError(err);
+    $("#datos-beneficiario").innerHTML = `<p class="error-inline">Beneficiario no encontrado</p>`;
+  }
+}
+
+recargar();
+</script>
+{% endblock %}

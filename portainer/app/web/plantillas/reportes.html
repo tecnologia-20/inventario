@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block titulo %}Reportes{% endblock %}
+{% block contenido %}
+<h1>Reportes</h1>
+
+<div class="filtros" id="filtros-reporte">
+  <label class="campo-filtro"><span>Fecha desde</span>
+    <input type="date" data-filtro="fecha_desde" title="Inventario: fecha de entrada · Entregas: fecha de salida">
+  </label>
+  <label class="campo-filtro"><span>Fecha hasta</span>
+    <input type="date" data-filtro="fecha_hasta" title="Inventario: fecha de entrada · Entregas: fecha de salida">
+  </label>
+  <label class="campo-filtro"><span>Estado</span>
+    <select data-filtro="estado">
+      <option value="">Todos</option>
+      <option value="DISPONIBLE">Disponible</option>
+      <option value="ASIGNADO">Asignado</option>
+      <option value="ENTREGADO">Entregado</option>
+    </select>
+  </label>
+  <label class="campo-filtro"><span>Ubicación</span>
+    <select data-filtro="ubicacion">
+      <option value="">Todas</option>
+      <option value="RESGUARDO">Resguardo</option>
+      <option value="ALMACEN">Almacén</option>
+      <option value="ENTREGADO">Entregado</option>
+    </select>
+  </label>
+  <label class="campo-filtro"><span>Buscar</span>
+    <input type="search" data-filtro="q" placeholder="serial / modelo / beneficiario">
+  </label>
+</div>
+
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <h2>Inventario — datos exactos</h2>
+    <p class="tenue pequeno">Detalle fila a fila del filtro aplicado, con subtotales por estado y ubicación. Tamaño <strong>carta</strong>.</p>
+    <div class="fila">
+      <a class="btn btn-primario" id="btn-inventario-pdf" href="#">Descargar PDF</a>
+      <a class="btn" id="btn-inventario-csv" href="#">Exportar CSV</a>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Entregas — estadísticas</h2>
+    <p class="tenue pequeno">Barras: entregas por mes, modelo y CONPPA · <strong>Barras por Estado geográfico separando hombres y mujeres</strong> · Tortas: estado, ubicación y sexo · tabla de detalle exacto con totales. Tamaño <strong>carta</strong>.</p>
+    <div class="fila">
+      <a class="btn btn-primario" id="btn-entregas-pdf" href="#">Descargar PDF</a>
+      <a class="btn" id="btn-entregas-csv" href="#">Exportar CSV</a>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Consolidado — Emitir Reporte</h2>
+    <p class="tenue pequeno">Resumen de inventario, modelos disponibles, entregas por beneficiario, estados con barras H/M, CONPPA con torta y rango de fechas. Usa los <strong>filtros del menú lateral</strong>. Tamaño <strong>carta</strong>.</p>
+    <div class="fila">
+      <a class="btn btn-primario" id="btn-consolidado-pdf" href="#">Descargar PDF</a>
+    </div>
+  </section>
+</div>
+
+<p class="tenue pequeno">Las actas de entrega individuales se imprimen desde la ficha del motor (botón «Imprimir acta»). El encabezado de cada PDF imprime los filtros aplicados, fecha/hora y usuario que genera.</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function enlaces() {
+  const params = paramsFiltros($("#filtros-reporte"));
+  const consulta = params.size ? `?${params}` : "";
+  $("#btn-inventario-pdf").href = `/api/v1/reportes/inventario.pdf${consulta}`;
+  $("#btn-inventario-csv").href = `/api/v1/reportes/inventario.csv${consulta}`;
+  $("#btn-entregas-pdf").href = `/api/v1/reportes/entregas.pdf${consulta}`;
+  $("#btn-entregas-csv").href = `/api/v1/reportes/entregas.csv${consulta}`;
+  $("#btn-consolidado-pdf").href = rutaConsolidado();
+}
+
+enlaces();
+$$("#filtros-reporte [data-filtro]").forEach((campo) =>
+  campo.addEventListener("change", enlaces));
+</script>
+{% endblock %}

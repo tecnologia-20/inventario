@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+{% block titulo %}Ficha {{ serial }}{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between">
+  <h1>Ficha del Motor</h1>
+  <a class="btn" href="/motores">◂ Volver al inventario</a>
+</div>
+
+<!-- datos -->
+<section class="tarjeta" id="panel-datos" aria-live="polite">
+  <h2>Datos generales</h2>
+  <div id="datos-motor" class="pequeno">Cargando…</div>
+</section>
+
+<!-- registro de pescador + CONPPA + ubicación (sólo ADMIN; el JS lo muestra
+     cuando el motor está DISPONIBLE o ASIGNADO) -->
+{% if es_admin %}
+<section class="tarjeta" id="panel-registro" style="margin-top:1rem" hidden>
+  <h2 id="reg-titulo">Datos de la asignación</h2>
+  <p class="tenue pequeno" id="reg-ayuda" style="margin-top:0"></p>
+
+  <form id="form-registro" novalidate>
+    <fieldset>
+      <legend>Pescador (beneficiario)</legend>
+      <div class="form-fila">
+        <div>
+          <label for="reg-nombre">Nombre y apellido</label>
+          <input id="reg-nombre" type="text" list="reg-ben-opciones"
+                 placeholder="JUAN PEREZ" style="width:100%" autocomplete="off">
+          <datalist id="reg-ben-opciones"></datalist>
+        </div>
+        <div>
+          <label for="reg-cedula">Cédula / RIF</label>
+          <input id="reg-cedula" type="text" list="reg-ben-opciones-cedula"
+                 placeholder="V-12345678" style="width:100%;text-transform:uppercase"
+                 autocomplete="off">
+          <datalist id="reg-ben-opciones-cedula"></datalist>
+        </div>
+        <div>
+          <label for="reg-sexo">Sexo</label>
+          <select id="reg-sexo" style="width:100%">
+            <option value="">Seleccione…</option>
+            <option value="M">Hombre (M)</option>
+            <option value="F">Mujer (F)</option>
+          </select>
+        </div>
+        <div>
+          <label for="reg-edad">Edad</label>
+          <input id="reg-edad" type="number" min="1" max="120" placeholder="45" style="width:100%">
+        </div>
+      </div>
+      <p class="tenue pequeno" style="margin:.5rem 0 0">
+        Al elegir un nombre o una cédula ya registrada se completan solos los demás datos.
+        Para un pescador nuevo hacen falta cédula, sexo, edad y municipio.
+      </p>
+    </fieldset>
+
+    <fieldset style="margin-top:.7rem">
+      <legend>CONPPA y ubicación</legend>
+      <div class="form-fila">
+        <div>
+          <label for="reg-estado">Estado</label>
+          <select id="reg-estado" style="width:100%"><option value="">Seleccione…</option></select>
+        </div>
+        <div>
+          <label for="reg-municipio">Municipio</label>
+          <select id="reg-municipio" style="width:100%" disabled>
+            <option value="">Elija un estado</option>
+          </select>
+        </div>
+        <div>
+          <label for="reg-conppa">CONPPA (se escribe)</label>
+          <input id="reg-conppa" type="text" list="reg-conppa-opciones" maxlength="160"
+                 placeholder="Nombre del CONPPA…" autocomplete="off" style="width:100%">
+          <datalist id="reg-conppa-opciones"></datalist>
+        </div>
+      </div>
+      <p class="tenue pequeno" style="margin:.5rem 0 0">
+        El CONPPA escrito que no exista se creará con este municipio como sede.
+        <span id="reg-conppa-nota"></span>
+      </p>
+    </fieldset>
+
+    <div class="fila" style="justify-content:space-between;margin-top:.8rem">
+      <a class="btn" id="reg-masivos" href="/asignaciones" hidden>Asignar varios motores ▸</a>
+      <span class="fila">
+        <button class="btn" type="button" id="reg-limpiar">Limpiar</button>
+        <button class="btn btn-primario" type="submit" id="reg-guardar">Guardar</button>
+      </span>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<!-- bitácora -->
+<section class="tarjeta" style="margin-top:1rem">
+  <h2>Bitácora de trazabilidad</h2>
+  <div class="tabla-contenedor">
+    <table>
+      <thead>
+        <tr><th>Fecha / hora</th><th>Evento</th><th>Estado</th><th>Ubicación</th><th>Motivo</th><th>Actor</th></tr>
+      </thead>
+      <tbody id="cuerpo-bitacora"><tr><td class="vacio" colspan="6">Cargando…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const serial = {{ serial|tojson }};
+const ruta = `/motores/${encodeURIComponent(serial)}`;
+let motor = null;
+
+function campo(etiqueta, valor) {
+  return `<div><span class="tenue pequeno">${esc(etiqueta)}</span><br><span class="destacado">${valor}</span></div>`;
+}
+
+function pintar() {
+  $("#datos-motor").innerHTML = `
+    <div class="fila" style="justify-content:space-between;margin-bottom:.7rem">
+      <span class="destacado" style="font-size:1.2rem;font-weight:700">${esc(motor.serial)}</span>
+      <span>${badgeEstado(motor.estado)} ${badgeUbicacion(motor.ubicacion_fisica)}</span>
+    </div>
+    <div class="rejilla-2" style="gap:.7rem">
+      ${campo("Modelo", esc(motor.modelo))}
+      ${campo("Marca", esc(motor.marca || "—"))}
+      ${campo("Cantidad", motor.cantidad)}
+      ${campo("Pata", motor.pata ? `Pata ${esc(motor.pata.toLowerCase())}` : "—")}
+      ${campo("Origen", esc(motor.origen || "—"))}
+      ${campo("Tipo de financiamiento", esc(motor.tipo_financiamiento || "—"))}
+      ${campo("Factura", esc(motor.factura || "—"))}
+      ${campo("Fecha de compra", fecha(motor.fecha_compra))}
+      ${campo("Fecha de entrada", fecha(motor.fecha_entrada))}
+      ${campo("Fecha de salida", fecha(motor.fecha_salida))}
+      ${campo("Acta", esc(motor.numero_acta || "—"))}
+      ${campo("Beneficiario", esc(motor.beneficiario_nombre || "—") + (motor.beneficiario_cedula ? ` (${esc(motor.beneficiario_cedula)})` : ""))}
+      ${campo("CONPPA", esc(motor.conppa_nombre || "—"))}
+      ${campo("Estado geográfico", esc(motor.estado_geo || "—") + (motor.municipio ? ` · ${esc(motor.municipio)}` : ""))}
+      ${campo("Notas", esc(motor.notas || "—"))}
+    </div>`;
+  pintarPanelRegistro();
+}
+
+function pintarBitacora(eventos) {
+  $("#cuerpo-bitacora").innerHTML = eventos.length ? eventos.map((e) => `
+    <tr>
+      <td class="tenue">${fechaHora(e.fecha_hora)}</td>
+      <td>${esc(e.tipo)}</td>
+      <td>${esc(e.estado_anterior || "*")} → ${badgeEstado(e.estado_nuevo)}</td>
+      <td class="tenue">${esc(e.ubicacion_anterior || "*")} → ${esc(e.ubicacion_nueva || "*")}</td>
+      <td class="tenue">${esc(e.motivo || "—")}</td>
+      <td class="tenue">${esc(e.actor || "—")}</td>
+    </tr>`).join("")
+    : `<tr><td class="vacio" colspan="6">Sin eventos</td></tr>`;
+}
+
+/* ---------- registro: pescador + CONPPA + ubicación ---------- */
+let catalogoEstados = [];
+let resultadosBen = [];
+let relojBen = null;
+let catalogosListos = null;
+
+function cargarCatalogos() {
+  if (!$("#reg-estado")) return Promise.resolve();   // la sección es sólo ADMIN
+  if (!catalogosListos) {
+    catalogosListos = (async () => {
+      const [estados, conppas] = await Promise.all([
+        api("/catalogos/estados"), api("/conppas")]);
+      catalogoEstados = estados.items;
+      $("#reg-estado").innerHTML = `<option value="">Seleccione…</option>` +
+        estados.items.map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join("");
+      // CONPPA por escritura: el datalist sugiere, pero admite nombres nuevos
+      $("#reg-conppa-opciones").innerHTML =
+        conppas.items.map((c) => `<option value="${esc(c.nombre)}">`).join("");
+    })();
+  }
+  return catalogosListos;
+}
+
+/* el CONPPA "SIN DATO - …" es un artefacto del import: nunca es un dato real */
+function esPlaceholder(texto) {
+  return (texto || "").trim().toUpperCase().startsWith("SIN DATO");
+}
+
+function pintarPanelRegistro() {
+  const panel = $("#panel-registro");
+  if (!panel) return;                    // no es ADMIN
+  const editable = motor.estado === "DISPONIBLE" || motor.estado === "ASIGNADO";
+  panel.hidden = !editable;
+  if (!editable) return;                 // ENTREGADO: la entrega ya está cerrada por acta
+
+  const porAsignar = motor.estado === "DISPONIBLE";
+  $("#reg-titulo").textContent = porAsignar
+    ? "Asignar motor y registrar al pescador"
+    : "Datos del pescador, CONPPA y ubicación";
+  $("#reg-ayuda").textContent = porAsignar
+    ? "Al guardar, el motor pasará de DISPONIBLE a ASIGNADO con el pescador indicado."
+    : "Corrija o complete la asignación vigente. Al guardar no cambia el estado del motor.";
+  $("#reg-masivos").hidden = !porAsignar;
+
+  // precarga con lo que el motor ya tenga; los placeholders del import se
+  // dejan vacíos para que haya que sustituirlos por el dato real
+  $("#reg-nombre").value = motor.beneficiario_nombre || "";
+  $("#reg-cedula").value = motor.beneficiario_cedula || "";
+  $("#reg-sexo").value = motor.beneficiario_sexo || "";
+  $("#reg-edad").value = motor.beneficiario_edad ?? "";
+  $("#reg-conppa").value = esPlaceholder(motor.conppa_nombre) ? "" : (motor.conppa_nombre || "");
+  $("#reg-conppa-nota").textContent = esPlaceholder(motor.conppa_nombre)
+    ? `Este motor trae «${motor.conppa_nombre}» de la importación: sustitúyalo por el CONPPA real.`
+    : "";
+
+  $("#reg-estado").value = "";
+  $("#reg-municipio").innerHTML = `<option value="">Elija un estado</option>`;
+  $("#reg-municipio").disabled = true;
+  const est = catalogoEstados.find((e) => e.nombre === (motor.estado_geo || ""));
+  if (est) {
+    $("#reg-estado").value = String(est.id);
+    cargarMunicipios($("#reg-municipio"), String(est.id)).then(() => {
+      const op = [...$("#reg-municipio").options]
+        .find((o) => o.textContent.trim() === (motor.municipio || ""));
+      if (op) $("#reg-municipio").value = op.value;
+    });
+  }
+}
+
+if ($("#form-registro")) {
+  /* nombre y cédula apuntan al mismo beneficiario (mismo patrón que Asignaciones) */
+  async function buscarBeneficiarioReg(campo) {
+    clearTimeout(relojBen);
+    relojBen = setTimeout(async () => {
+      const q = campo.value.trim();
+      if (q.length < 2) return;
+      try {
+        const { items } = await api(`/beneficiarios?q=${encodeURIComponent(q)}`);
+        resultadosBen = items;
+        $("#reg-ben-opciones").innerHTML = items.map(
+          (b) => `<option value="${esc(b.nombre_razon_social)}">${esc(b.cedula_rif)}</option>`).join("");
+        $("#reg-ben-opciones-cedula").innerHTML = items.map(
+          (b) => `<option value="${esc(b.cedula_rif)}">${esc(b.nombre_razon_social)}</option>`).join("");
+      } catch (err) { notificarError(err); }
+    }, 300);
+  }
+
+  function resolverBeneficiarioReg() {
+    const nombre = $("#reg-nombre").value.trim().toLowerCase();
+    const cedula = $("#reg-cedula").value.trim().toUpperCase();
+    return resultadosBen.find((b) =>
+      (cedula && b.cedula_rif === cedula) ||
+      (nombre && b.nombre_razon_social.toLowerCase() === nombre)) || null;
+  }
+
+  function completarBeneficiarioReg() {
+    const b = resolverBeneficiarioReg();
+    if (!b) return;
+    $("#reg-nombre").value = b.nombre_razon_social;
+    $("#reg-cedula").value = b.cedula_rif;
+    $("#reg-sexo").value = b.sexo || "";
+    $("#reg-edad").value = b.edad ?? "";
+    if (b.conppa_nombre && !esPlaceholder(b.conppa_nombre)) {
+      $("#reg-conppa").value = b.conppa_nombre;
+    }
+    if (b.estado_id && b.municipio_id) {
+      $("#reg-estado").value = String(b.estado_id);
+      cargarMunicipios($("#reg-municipio"), String(b.estado_id)).then(() => {
+        $("#reg-municipio").value = String(b.municipio_id);
+      });
+    }
+  }
+
+  $("#reg-nombre").addEventListener("input", (e) => buscarBeneficiarioReg(e.target));
+  $("#reg-cedula").addEventListener("input", (e) => buscarBeneficiarioReg(e.target));
+  $("#reg-nombre").addEventListener("change", completarBeneficiarioReg);
+  $("#reg-cedula").addEventListener("change", completarBeneficiarioReg);
+  $("#reg-estado").addEventListener("change", () =>
+    cargarMunicipios($("#reg-municipio"), $("#reg-estado").value));
+
+  $("#reg-limpiar").addEventListener("click", () => {
+    ["reg-nombre", "reg-cedula", "reg-sexo", "reg-edad", "reg-conppa"]
+      .forEach((id) => { $("#" + id).value = ""; });
+    $("#reg-conppa-nota").textContent = "";
+    $("#reg-estado").value = "";
+    cargarMunicipios($("#reg-municipio"), "");
+  });
+
+  $("#form-registro").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const elegido = resolverBeneficiarioReg();
+    const nombre = $("#reg-nombre").value.trim();
+    const cedula = $("#reg-cedula").value.trim().toUpperCase();
+    const conppaTexto = $("#reg-conppa").value.trim();
+    const municipioId = $("#reg-municipio").value ? Number($("#reg-municipio").value) : null;
+    const sexo = $("#reg-sexo").value;
+    const edad = $("#reg-edad").value ? Number($("#reg-edad").value) : null;
+
+    if (!elegido && !nombre && !conppaTexto) {
+      notificar("Indique el pescador y/o el CONPPA", "error", "VALIDACION");
+      return;
+    }
+    const nuevo = !elegido && nombre;
+    if (nuevo) {   // pescador por escritura: si la cédula no existe se registra completo
+      if (!cedula) { notificar("Indique la cédula del pescador", "error", "VALIDACION"); return; }
+      if (!municipioId) {
+        notificar("Elija Estado y Municipio del pescador", "error", "VALIDACION"); return;
+      }
+      if (!sexo) { notificar("Indique el sexo del pescador", "error", "VALIDACION"); return; }
+      if (!edad) { notificar("Indique la edad del pescador", "error", "VALIDACION"); return; }
+    }
+
+    const porAsignar = motor.estado === "DISPONIBLE";
+    const btn = $("#reg-guardar");
+    btn.disabled = true;
+    try {
+      await api(
+        `/motores/${encodeURIComponent(serial)}/${porAsignar ? "asignar" : "asignacion"}`,
+        { method: porAsignar ? "POST" : "PUT", body: {
+            beneficiario_id: elegido ? elegido.id : null,
+            beneficiario_nombre: nuevo ? nombre : null,
+            beneficiario_cedula: nuevo ? cedula : null,
+            beneficiario_sexo: nuevo ? sexo : null,
+            beneficiario_edad: nuevo ? edad : null,
+            conppa_nombre: conppaTexto || null,
+            municipio_id: municipioId,
+          } });
+      notificar(porAsignar
+        ? `${serial} asignado${nombre ? ` a ${nombre}` : ""}`
+        : `Datos de ${serial} actualizados`, "ok");
+      await recargar();
+    } catch (err) {
+      notificarError(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+async function recargar() {
+  try {
+    motor = await api(ruta);
+    await cargarCatalogos();
+    pintar();
+    pintarBitacora(await api(`${ruta}/historial`));
+  } catch (err) {
+    notificarError(err);
+    if (err.status === 404) {
+      $("#datos-motor").innerHTML = `<p class="error-inline">Motor no encontrado: ${esc(serial)}</p>`;
+    }
+  }
+}
+
+recargar();
+</script>
+{% endblock %}

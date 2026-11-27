@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Tablero{% endblock %}
+{% block contenido %}
+<h1>Tablero de Control</h1>
+
+<div class="tarjetas-kpi" id="kpis" aria-label="Indicadores"></div>
+
+<div class="rejilla-tablero">
+  <section class="tarjeta">
+    <div class="fila-titulo">
+      <h2>Motores por modelo</h2>
+      <span class="tenue pequeno">Total del parque</span>
+    </div>
+    <div id="modelos"><p class="vacio">Cargando…</p></div>
+  </section>
+
+  <section class="tarjeta">
+    <div class="fila-titulo">
+      <h2>Actividad reciente</h2>
+      <span class="tenue pequeno">Últimos movimientos</span>
+    </div>
+    <div id="actividad"><p class="vacio">Cargando…</p></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>iniciarTablero();</script>
+{% endblock %}

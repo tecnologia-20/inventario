@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}Nuevo CONPPA{% endblock %}
+{% block contenido %}
+<h1>Alta de CONPPA</h1>
+
+<div class="tarjeta">
+  <form id="form-conppa" class="formulario">
+    <div>
+      <label for="nombre">Nombre <span class="req">*</span></label>
+      <input id="nombre" type="text" required maxlength="160" placeholder="Consejo Comunal …">
+    </div>
+    <div>
+      <label for="codigo">Código</label>
+      <input id="codigo" type="text" maxlength="30" placeholder="CC-001">
+    </div>
+    <div class="form-fila">
+      <div>
+        <label for="estado-geo">Estado <span class="req">*</span></label>
+        <select id="estado-geo" required><option value="">Seleccione…</option></select>
+      </div>
+      <div>
+        <label for="municipio">Municipio <span class="req">*</span></label>
+        <select id="municipio" required disabled><option value="">Elija un estado</option></select>
+      </div>
+    </div>
+    <p class="error-inline" id="error-conppa" role="alert"></p>
+    <div class="fila">
+      <button class="btn btn-primario" type="submit">Guardar CONPPA</button>
+      <a class="btn" href="/conppas">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$("#estado-geo").addEventListener("change", () =>
+  cargarMunicipios($("#municipio"), $("#estado-geo").value));
+
+(async () => {
+  try { await cargarEstados($("#estado-geo")); }
+  catch (err) { notificarError(err); }
+})();
+
+$("#form-conppa").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const error = $("#error-conppa");
+  error.textContent = "";
+  try {
+    const c = await api("/conppas", { method: "POST", body: {
+      nombre: $("#nombre").value.trim(),
+      codigo: $("#codigo").value.trim() || null,
+      municipio_id: Number($("#municipio").value),
+    }});
+    notificar(`CONPPA ${c.nombre} registrado`, "ok");
+    location.href = "/conppas";
+  } catch (err) {
+    error.textContent = `${err.mensaje}${err.detalle?.length ? ` — ${err.detalle.join(", ")}` : ""}`;
+  }
+});
+</script>
+{% endblock %}

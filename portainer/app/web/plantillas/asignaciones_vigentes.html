@@ -1,0 +1,454 @@
+{% extends "base.html" %}
+{% block titulo %}Asignaciones vigentes{% endblock %}
+{% block contenido %}
+<h1>Asignaciones vigentes</h1>
+
+<p class="tenue pequeno" style="margin-top:0">
+  Motores asignados pendientes de entrega: pulse <strong>Entregar</strong> al entregarlo
+  físicamente y quedará registrado con su acta (imprimible en PDF). Pulse el
+  <strong>serial</strong> para abrir el formulario con los datos de ese pescador.
+</p>
+
+<div class="barra-filtros">
+  <div class="filtros">
+    <label class="campo-filtro"><span>Buscar serial</span>
+      <input type="search" id="f-serial" placeholder="2TALKGKG0097…" style="min-width:220px"
+             autocomplete="off">
+    </label>
+    <label class="campo-filtro"><span>Pescador, cédula o CONPPA</span>
+      <input type="search" id="f-texto" placeholder="JUAN PEREZ · V-12345678…" style="min-width:260px"
+             autocomplete="off">
+    </label>
+    <label class="campo-filtro"><span>Estado geográfico</span>
+      <select id="f-estado-geo" style="width:100%">
+        <option value="">Todos…</option>
+      </select>
+    </label>
+  </div>
+  <div class="paginacion" id="paginacion" hidden>
+    <button type="button" class="btn btn-sm" id="pag-antes">Anterior</button>
+    <span class="tenue pequeno" id="pag-info"></span>
+    <button type="button" class="btn btn-sm" id="pag-despues">Siguiente</button>
+  </div>
+</div>
+
+<section class="tarjeta">
+  <div class="tabla-contenedor">
+    <table>
+      <thead><tr>
+        <th>Serial</th><th>Modelo</th><th>Pata</th>
+        <th>Beneficiario</th><th>Cédula</th><th>Edad</th><th>Sexo</th>
+        <th>CONPPA</th><th>Estado · Municipio</th><th>Acción</th>
+      </tr></thead>
+      <tbody id="vigentes"><tr><td class="vacio" colspan="10">Cargando…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="tenue pequeno" id="vig-resumen" style="margin-bottom:0"></p>
+</section>
+
+{% if es_admin %}
+<!-- diálogo de entrega: mismos campos del acta que la ficha del motor -->
+<dialog id="dlg-entrega">
+  <h2>Entregar motor (acta)</h2>
+  <p class="tenue pequeno" id="ent-motor" style="margin-top:0"></p>
+  <div class="form-fila">
+    <div>
+      <label for="ent-acta">Nº de acta <span class="req">*</span></label>
+      <input id="ent-acta" type="text" required placeholder="ACTA-001-2026" style="text-transform:uppercase">
+    </div>
+    <div>
+      <label for="ent-fecha-salida">Fecha de salida <span class="req">*</span></label>
+      <input id="ent-fecha-salida" type="date" required>
+    </div>
+  </div>
+  <div class="form-fila">
+    <div>
+      <label for="ent-fecha-acta">Fecha del acta</label>
+      <input id="ent-fecha-acta" type="date">
+    </div>
+    <div>
+      <label for="ent-lugar">Lugar</label>
+      <input id="ent-lugar" type="text" maxlength="160">
+    </div>
+  </div>
+  <label for="ent-recibido">Recibido por</label>
+  <input id="ent-recibido" type="text" maxlength="120">
+  <label for="ent-observaciones" style="margin-top:.7rem">Observaciones</label>
+  <input id="ent-observaciones" type="text" maxlength="300">
+  <div class="dialogo-acciones">
+    <button class="btn" data-cerrar>Cancelar</button>
+    <button class="btn btn-primario" id="ent-confirmar">Entregar</button>
+  </div>
+</dialog>
+
+<!-- diálogo de edición: datos del pescador, el CONPPA y la sede -->
+<dialog id="dlg-editar">
+  <h2>Editar asignación</h2>
+  <p class="tenue pequeno" id="edi-motor" style="margin-top:0"></p>
+  <div class="form-fila">
+    <div>
+      <label for="edi-nombre">Nombre y apellido del beneficiario</label>
+      <input id="edi-nombre" type="text" list="edi-opciones" placeholder="JUAN PEREZ" style="width:100%">
+      <datalist id="edi-opciones"></datalist>
+    </div>
+    <div>
+      <label for="edi-cedula">Cédula / RIF</label>
+      <input id="edi-cedula" type="text" list="edi-opciones-cedula" placeholder="V-12345678"
+             style="width:100%;text-transform:uppercase">
+      <datalist id="edi-opciones-cedula"></datalist>
+    </div>
+  </div>
+  <div class="form-fila">
+    <div>
+      <label for="edi-sexo">Sexo</label>
+      <select id="edi-sexo" style="width:100%">
+        <option value="">Seleccione…</option>
+        <option value="M">Hombre (M)</option>
+        <option value="F">Mujer (F)</option>
+      </select>
+    </div>
+    <div>
+      <label for="edi-edad">Edad en años</label>
+      <input id="edi-edad" type="number" min="1" max="120" placeholder="45" style="width:100%">
+    </div>
+  </div>
+  <div class="form-fila">
+    <div>
+      <label for="edi-estado">Estado</label>
+      <select id="edi-estado" style="width:100%"><option value="">Seleccione…</option></select>
+    </div>
+    <div>
+      <label for="edi-municipio">Municipio</label>
+      <select id="edi-municipio" style="width:100%" disabled><option value="">Elija un estado</option></select>
+    </div>
+    <div>
+      <label for="edi-conppa">CONPPA</label>
+      <input id="edi-conppa" type="text" list="edi-conppa-opciones" style="width:100%"
+             maxlength="160" placeholder="Nombre del CONPPA…" autocomplete="off">
+      <datalist id="edi-conppa-opciones"></datalist>
+    </div>
+  </div>
+  <div class="dialogo-acciones">
+    <button class="btn" data-cerrar>Cancelar</button>
+    <button class="btn btn-primario" id="edi-confirmar">Guardar cambios</button>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if not es_admin %}const esAdmin = false;{% else %}const esAdmin = true;{% endif %}
+
+const datosVigentes = {};          // serial → fila (para precargar y para el acta)
+const filtros = { serial: "", q: "", estado_geo: "" };
+let pagina = 1;
+let catalogoEdicion = [];          // geo_estado con id, para precargar el diálogo
+
+async function pintarVigentes() {
+  const params = new URLSearchParams({
+    estado: "ASIGNADO", orden: "serial", pagina: String(pagina), por_pagina: "200",
+  });
+  if (filtros.serial) params.set("serial", filtros.serial);
+  if (filtros.q) params.set("q", filtros.q);
+  if (filtros.estado_geo) params.set("estado_geo", filtros.estado_geo);
+
+  const datos = await api(`/motores?${params}`);
+  const items = datos.items;
+
+  Object.keys(datosVigentes).forEach((k) => delete datosVigentes[k]);
+  items.forEach((m) => { datosVigentes[m.serial] = m; });
+
+  $("#vigentes").innerHTML = items.length ? items.map((m) => `
+    <tr data-serial="${esc(m.serial)}">
+      <td><button type="button" class="serial-cargar"
+            data-cargar="${esc(m.serial)}"
+            title="Abrir el formulario con los datos de ${esc(m.serial)}"
+            aria-label="Cargar en el formulario los datos de ${esc(m.serial)}">${esc(m.serial)}</button></td>
+      <td>${esc(m.modelo)}</td>
+      <td class="tenue">${m.pata === "LARGA" ? "Pata larga" : "Pata corta"}</td>
+      <td>${esc(m.beneficiario_nombre || "—")}</td>
+      <td class="tenue">${esc(m.beneficiario_cedula || "—")}</td>
+      <td class="tenue">${m.beneficiario_edad ?? "—"}</td>
+      <td class="tenue">${m.beneficiario_sexo === "M" ? "Masculino" : m.beneficiario_sexo === "F" ? "Femenino" : "—"}</td>
+      <td>${esc(m.conppa_nombre || "—")}</td>
+      <td class="tenue">${esc(m.estado_geo || "—")}${m.municipio ? ` · ${esc(m.municipio)}` : ""}</td>
+      <td><div class="acciones-fila">
+        <a class="btn btn-sm" href="/motores/${encodeURIComponent(m.serial)}">Ficha</a>
+        ${esAdmin
+          ? `<button class="btn btn-sm" type="button" onclick="abrirEdicion('${esc(m.serial)}')">Editar</button>`
+          : ""}
+        ${esAdmin
+          ? `<button class="btn btn-sm btn-primario" type="button" onclick="abrirEntrega('${esc(m.serial)}')">Entregar</button>`
+          : ""}
+        ${esAdmin
+          ? `<button class="btn btn-sm btn-peligro" type="button" onclick="eliminarAsignacion('${esc(m.serial)}')">Eliminar</button>`
+          : ""}
+      </div></td>
+    </tr>`).join("") : `<tr><td class="vacio" colspan="10">Sin asignaciones vigentes que coincidan con el filtro</td></tr>`;
+
+  // paginación + resumen
+  const pag = $("#paginacion");
+  pag.hidden = datos.paginas <= 1;
+  $("#pag-info").textContent = `Página ${datos.pagina} de ${datos.paginas}`;
+  $("#pag-antes").disabled = datos.pagina <= 1;
+  $("#pag-despues").disabled = datos.pagina >= datos.paginas;
+  $("#vig-resumen").textContent = items.length
+    ? `Mostrando ${items.length} de ${datos.total} asignaciones vigentes`
+    : `Sin resultados (total: ${datos.total})`;
+}
+
+/* el serial lleva al formulario precargado — ver asignaciones.html */
+$("#vigentes").addEventListener("click", (e) => {
+  const boton = e.target.closest("[data-cargar]");
+  if (!boton) return;
+  location.href = `/asignaciones?motor=${encodeURIComponent(boton.dataset.cargar)}`;
+});
+
+/* filtros (debounce en texto; el estado geográfico es exacto y va por select) */
+let relojFiltro = null;
+function aplicarFiltros() {
+  clearTimeout(relojFiltro);
+  relojFiltro = setTimeout(() => { pagina = 1; pintarVigentes().catch(notificarError); }, 300);
+}
+["f-serial", "f-texto"].forEach((id) => {
+  $(`#${id}`).addEventListener("input", (e) => {
+    filtros[id === "f-serial" ? "serial" : "q"] = e.target.value.trim();
+    aplicarFiltros();
+  });
+});
+$("#f-estado-geo").addEventListener("change", (e) => {
+  filtros.estado_geo = e.target.value;
+  pagina = 1;
+  pintarVigentes().catch(notificarError);
+});
+$("#pag-antes").addEventListener("click", () => { if (pagina > 1) { pagina--; pintarVigentes().catch(notificarError); } });
+$("#pag-despues").addEventListener("click", () => { pagina++; pintarVigentes().catch(notificarError); });
+
+{% if es_admin %}
+/* --- entrega: acta y apertura para imprimir --- */
+let serialEntrega = null;
+
+function abrirEntrega(serial) {
+  serialEntrega = serial;
+  const d = datosVigentes[serial];
+  $("#ent-motor").textContent = `Motor ${serial}`;
+  $("#ent-acta").value = "";
+  $("#ent-fecha-salida").value = new Date().toISOString().slice(0, 10);
+  $("#ent-fecha-acta").value = "";
+  $("#ent-lugar").value = d ? [d.estado_geo, d.municipio].filter(Boolean).join(" · ") : "";
+  $("#ent-recibido").value = d?.beneficiario_nombre || "";
+  $("#ent-observaciones").value = "";
+  abrirDialogo("dlg-entrega");
+}
+
+$("#ent-confirmar").addEventListener("click", async () => {
+  const numero = $("#ent-acta").value.trim();
+  if (numero.length < 3) { notificar("Indique el número de acta", "error", "VALIDACION"); return; }
+  if (!$("#ent-fecha-salida").value) { notificar("Indique la fecha de salida", "error", "VALIDACION"); return; }
+  try {
+    const r = await api(`/motores/${encodeURIComponent(serialEntrega)}/entregar`, {
+      method: "POST",
+      body: {
+        numero_acta: numero,
+        fecha_salida: $("#ent-fecha-salida").value,
+        fecha_acta: $("#ent-fecha-acta").value || null,
+        lugar: $("#ent-lugar").value.trim() || null,
+        recibido_por: $("#ent-recibido").value.trim() || null,
+        observaciones: $("#ent-observaciones").value.trim() || null,
+      },
+    });
+    cerrarDialogo("dlg-entrega");
+    notificar(`${r.serial} entregado · acta ${numero}`, "ok");
+    await pintarVigentes();
+    const abrir = await confirmarAccion({
+      titulo: "Acta lista",
+      texto: `Entrega de ${r.serial} registrada con el acta ${numero}. ¿Abrir el acta para imprimir o guardar como PDF?`,
+      confirmarTexto: "Abrir acta",
+    });
+    if (abrir) {
+      const destino = `/reportes/acta/${encodeURIComponent(numero)}`;
+      const ventana = window.open(destino, "_blank");
+      if (!ventana) location.href = destino;      // respaldo si el navegador bloquea la pestaña
+    }
+  } catch (err) { notificarError(err); }
+});
+
+$$("[data-cerrar]").forEach((b) =>
+  b.addEventListener("click", () => b.closest("dialog").close()));
+
+/* --- edición de la asignación: pescador, CONPPA y sede (PUT /asignacion) --- */
+let serialEdicion = null;
+let resultadosEdicion = [];
+let relojEdicion = null;
+// Cédula guardada al abrir: se reenvía sólo si cambió. El CSV trae cédulas en
+// formato "10.068.109" que `AsignarEntrada` rechaza, y reenviarla igual
+// rompería la edición de casi todos los pescadores importados.
+let cedulaOriginal = "";
+// Id del pescador ya enlazado al motor. Si el formulario no cambia de
+// pescador se reenvía ése: así el backend corrige el nombre sin depender de
+// la búsqueda (que se vacía al escribir un nombre nuevo) ni de reenviar la
+// cédula, formato que el CSV no cumple en casi ningún registro.
+let beneficiarioIdOriginal = null;
+
+async function sugerirEdicion(q) {
+  if (!q || q.length < 2) return;
+  const { items } = await api(`/beneficiarios?q=${encodeURIComponent(q)}`);
+  resultadosEdicion = items;
+  $("#edi-opciones").innerHTML = items.map(
+    (b) => `<option value="${esc(b.nombre_razon_social)}">${esc(b.cedula_rif)}</option>`).join("");
+  $("#edi-opciones-cedula").innerHTML = items.map(
+    (b) => `<option value="${esc(b.cedula_rif)}">${esc(b.nombre_razon_social)}</option>`).join("");
+}
+
+function resolverEdicion(soloCampo = null) {
+  const nombre = $("#edi-nombre").value.trim().toLowerCase();
+  const cedula = $("#edi-cedula").value.trim().toUpperCase();
+  // Al salir de un campo sólo se busca por ese campo: si no, corregir el
+  // nombre de un pescador existente lo devolvería al valor original.
+  const porNombre = soloCampo !== "edi-cedula";
+  const porCedula = soloCampo !== "edi-nombre";
+  return resultadosEdicion.find((b) =>
+    (porCedula && cedula && b.cedula_rif === cedula) ||
+    (porNombre && nombre && b.nombre_razon_social.toLowerCase() === nombre)) || null;
+}
+
+function completarEdicion(soloCampo) {
+  const b = resolverEdicion(soloCampo);
+  if (!b) return;
+  $("#edi-nombre").value = b.nombre_razon_social;
+  $("#edi-cedula").value = b.cedula_rif;
+  $("#edi-sexo").value = b.sexo || "";
+  $("#edi-edad").value = b.edad ?? "";
+  if (b.conppa_nombre) $("#edi-conppa").value = b.conppa_nombre;
+  if (b.estado_id && b.municipio_id) {
+    $("#edi-estado").value = String(b.estado_id);
+    cargarMunicipios($("#edi-municipio"), String(b.estado_id)).then(() => {
+      $("#edi-municipio").value = String(b.municipio_id);
+    });
+  }
+}
+
+async function abrirEdicion(serial) {
+  const d = datosVigentes[serial];
+  serialEdicion = serial;
+  resultadosEdicion = [];
+  cedulaOriginal = d?.beneficiario_cedula || "";
+  beneficiarioIdOriginal = d?.beneficiario_id ?? null;
+  $("#edi-motor").textContent = `Motor ${serial}`;
+  $("#edi-nombre").value = d?.beneficiario_nombre || "";
+  $("#edi-cedula").value = d?.beneficiario_cedula || "";
+  $("#edi-sexo").value = d?.beneficiario_sexo || "";
+  $("#edi-edad").value = d?.beneficiario_edad ?? "";
+  $("#edi-conppa").value = d?.conppa_nombre || "";
+  $("#edi-estado").value = "";
+  $("#edi-municipio").innerHTML = `<option value="">Elija un estado</option>`;
+  $("#edi-municipio").disabled = true;
+
+  // Sin el registro existente el guardar intentaría crear un beneficiario
+  // que ya tiene esa cédula (409 CEDULA_DUPLICADA): se resuelve antes.
+  if (d?.beneficiario_cedula) {
+    try { await sugerirEdicion(d.beneficiario_cedula); } catch (err) { notificarError(err); }
+  }
+  // v_motor trae el estado y el municipio como nombres
+  const est = catalogoEdicion.find((e) => e.nombre === d?.estado_geo);
+  if (est) {
+    $("#edi-estado").value = String(est.id);
+    await cargarMunicipios($("#edi-municipio"), String(est.id));
+    const op = [...$("#edi-municipio").options]
+      .find((o) => o.textContent.trim() === (d.municipio || ""));
+    if (op) $("#edi-municipio").value = op.value;
+  }
+  abrirDialogo("dlg-editar");
+}
+
+["edi-nombre", "edi-cedula"].forEach((id) => {
+  $(`#${id}`).addEventListener("input", (e) => {
+    clearTimeout(relojEdicion);
+    relojEdicion = setTimeout(
+      () => sugerirEdicion(e.target.value.trim()).catch(notificarError), 300);
+  });
+  $(`#${id}`).addEventListener("change", (e) => completarEdicion(e.target.id));
+});
+$("#edi-estado").addEventListener("change", () =>
+  cargarMunicipios($("#edi-municipio"), $("#edi-estado").value));
+
+$("#edi-confirmar").addEventListener("click", async () => {
+  const nombre = $("#edi-nombre").value.trim();
+  const cedula = $("#edi-cedula").value.trim().toUpperCase();
+  const conppaTexto = $("#edi-conppa").value.trim();
+  const municipioId = $("#edi-municipio").value ? Number($("#edi-municipio").value) : null;
+  const elegido = resolverEdicion();
+  // Si el motor ya tiene pescador y no se eligió otro, se enlaza con el que
+  // tiene: el backend le aplica las correcciones del formulario.
+  const destino = elegido ? elegido.id : beneficiarioIdOriginal;
+  const nuevo = !destino && nombre;
+
+  if (!elegido && !nombre && !conppaTexto) {
+    notificar("Indique el beneficiario y/o el CONPPA", "error", "VALIDACION"); return;
+  }
+  if (nuevo) {
+    if (!cedula) { notificar("Indique la cédula del beneficiario", "error", "VALIDACION"); return; }
+    if (!municipioId) { notificar("Elija Estado y Municipio del beneficiario", "error", "VALIDACION"); return; }
+  }
+
+  try {
+    await api(`/motores/${encodeURIComponent(serialEdicion)}/asignacion`, {
+      method: "PUT",
+      body: {
+        // el id enlaza; el resto son correcciones que el backend aplica sólo
+        // cuando el valor difiere del registrado (nunca pisa el CONPPA: R10)
+        beneficiario_id: destino ?? null,
+        beneficiario_nombre: nombre || null,
+        beneficiario_cedula: (nuevo || cedula !== cedulaOriginal) ? (cedula || null) : null,
+        beneficiario_sexo: $("#edi-sexo").value || null,
+        beneficiario_edad: $("#edi-edad").value ? Number($("#edi-edad").value) : null,
+        conppa_nombre: conppaTexto || null,
+        municipio_id: municipioId,
+      },
+    });
+    cerrarDialogo("dlg-editar");
+    notificar(`Asignación de ${serialEdicion} actualizada`, "ok");
+    await pintarVigentes();
+  } catch (err) { notificarError(err); }
+});
+
+/* --- eliminar la asignación: el motor vuelve a DISPONIBLE (POST /liberar) --- */
+async function eliminarAsignacion(serial) {
+  const r = await confirmarAccion({
+    titulo: "Eliminar asignación",
+    texto: `Se quitará la asignación de ${serial}: el motor volverá a DISPONIBLE y se borrará su pescador y CONPPA. El motor NO se elimina del inventario.`,
+    campoMotivo: true,
+    confirmarTexto: "Eliminar asignación",
+  });
+  if (!r) return;
+  try {
+    await api(`/motores/${encodeURIComponent(serial)}/liberar`, {
+      method: "POST",
+      body: { motivo: r.motivo },
+    });
+    notificar(`${serial} liberado · vuelve a DISPONIBLE`, "ok");
+    await pintarVigentes();
+  } catch (err) { notificarError(err); }
+}
+{% endif %}
+
+(async () => {
+  try {
+    const estados = await api("/catalogos/estados");
+    catalogoEdicion = estados.items;
+    $("#f-estado-geo").innerHTML = `<option value="">Todos…</option>` +
+      estados.items.map((e) => `<option value="${esc(e.nombre)}">${esc(e.nombre)}</option>`).join("");
+    if (esAdmin) {
+      // los dos diálogos sólo existen para administrador
+      $("#edi-estado").innerHTML = `<option value="">Seleccione…</option>` +
+        estados.items.map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join("");
+      const conppas = await api("/conppas");
+      $("#edi-conppa-opciones").innerHTML =
+        conppas.items.map((c) => `<option value="${esc(c.nombre)}">`).join("");
+    }
+  } catch (err) { notificarError(err); }
+  pintarVigentes().catch(notificarError);
+})();
+</script>
+{% endblock %}

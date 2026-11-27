@@ -1,0 +1,21 @@
+{# Tabla de motores compartida (columnas fijas: filaMotor en app.js). #}
+<div class="tabla-contenedor">
+  <table>
+    <thead>
+      <tr>
+        <th class="ordenable" data-orden="serial">Serial</th>
+        <th class="ordenable" data-orden="modelo">Modelo</th>
+        <th class="ordenable" data-orden="estado">Estado</th>
+        <th class="ordenable" data-orden="ubicacion">Ubicación</th>
+        <th class="ordenable" data-orden="beneficiario">Beneficiario</th>
+        <th>CONPPA</th>
+        <th>Acta</th>
+        <th class="ordenable" data-orden="fecha_salida">Fecha salida</th>
+      </tr>
+    </thead>
+    <tbody id="cuerpo-motores">
+      <tr><td class="vacio" colspan="8">Cargando…</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="paginacion" id="paginacion"></div>

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block titulo %}Catálogos{% endblock %}
+{% block contenido %}
+<h1>Catálogos Geográficos</h1>
+
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <h2>Estados (25 · semilla)</h2>
+    <div class="tabla-contenedor">
+      <table>
+        <thead><tr><th>#</th><th>Estado</th></tr></thead>
+        <tbody id="cuerpo-estados"><tr><td class="vacio" colspan="2">Cargando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Municipios</h2>
+    <div class="filtros">
+      <label class="campo-filtro"><span>Estado</span>
+        <select id="estado-sel"><option value="">Todos…</option></select>
+      </label>
+    </div>
+    <div class="tabla-contenedor">
+      <table>
+        <thead><tr><th>Municipio</th><th>Estado</th></tr></thead>
+        <tbody id="cuerpo-municipios"><tr><td class="vacio" colspan="2">Cargando…</td></tr></tbody>
+      </table>
+    </div>
+    {% if es_admin %}
+    <form id="form-municipio" class="form-fila" style="margin-top:.9rem;align-items:end">
+      <div>
+        <label for="nuevo-estado">Estado <span class="req">*</span></label>
+        <select id="nuevo-estado" required><option value="">Seleccione…</option></select>
+      </div>
+      <div>
+        <label for="nuevo-nombre">Nombre del municipio <span class="req">*</span></label>
+        <input id="nuevo-nombre" type="text" required maxlength="80">
+      </div>
+      <div>
+        <button class="btn btn-primario" type="submit">Agregar municipio</button>
+      </div>
+    </form>
+    <p class="error-inline" id="error-municipio" role="alert"></p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let estados = [];
+
+async function recargar() {
+  try {
+    const municipios = await api(`/catalogos/municipios${$("#estado-sel").value ? `?estado_id=${$("#estado-sel").value}` : ""}`);
+    $("#cuerpo-municipios").innerHTML = municipios.items.length ? municipios.items.map((m) => {
+      const estado = estados.find((e) => e.id === m.estado_id);
+      return `<tr><td>${esc(m.nombre)}</td><td class="tenue">${esc(estado ? estado.nombre : "—")}</td></tr>`;
+    }).join("") : `<tr><td class="vacio" colspan="2">Sin municipios para este filtro</td></tr>`;
+  } catch (err) { notificarError(err); }
+}
+
+(async () => {
+  try {
+    const respuesta = await api("/catalogos/estados");
+    estados = respuesta.items;
+    $("#cuerpo-estados").innerHTML = estados.map(
+      (e, i) => `<tr><td class="tenue">${i + 1}</td><td>${esc(e.nombre)}</td></tr>`).join("");
+    const opciones = estados.map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join("");
+    $("#estado-sel").innerHTML = `<option value="">Todos…</option>${opciones}`;
+    const nuevoEstado = $("#nuevo-estado");
+    if (nuevoEstado) nuevoEstado.innerHTML = `<option value="">Seleccione…</option>${opciones}`;
+    $("#estado-sel").addEventListener("change", recargar);
+    await recargar();
+  } catch (err) { notificarError(err); }
+})();
+
+const formMunicipio = $("#form-municipio");
+if (formMunicipio) {
+  formMunicipio.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const error = $("#error-municipio");
+    error.textContent = "";
+    try {
+      await api("/catalogos/municipios", { method: "POST", body: {
+        estado_id: Number($("#nuevo-estado").value),
+        nombre: $("#nuevo-nombre").value.trim(),
+      }});
+      notificar("Municipio agregado", "ok");
+      $("#nuevo-nombre").value = "";
+      await recargar();
+    } catch (err) {
+      error.textContent = `${err.mensaje}${err.detalle?.length ? ` — ${err.detalle.join(", ")}` : ""}`;
+    }
+  });
+}
+</script>
+{% endblock %}

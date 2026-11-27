@@ -1,0 +1,23 @@
+{# Filtros del listado /motores (docs/02 §2 v5): chips de estado + búsqueda por
+   serial y fechas de entrada/salida en barra blanca. El estado viaja en un input
+   oculto (data-filtro="estado") que actualizan los chips. #}
+<div class="barra-filtros">
+  <div class="fila" role="group" aria-label="Filtros por estado">
+    <button type="button" class="btn btn-sm tab-estado activo" data-estado="">Todos</button>
+    <button type="button" class="btn btn-sm tab-estado" data-estado="DISPONIBLE">Disponibles</button>
+    <button type="button" class="btn btn-sm tab-estado" data-estado="ASIGNADO">Asignados</button>
+    <button type="button" class="btn btn-sm tab-estado" data-estado="ENTREGADO">Entregados</button>
+  </div>
+  <div class="filtros">
+    <label class="campo-filtro"><span>Entrada desde</span>
+      <input type="date" data-filtro="fecha_desde">
+    </label>
+    <label class="campo-filtro"><span>Salida desde</span>
+      <input type="date" data-filtro="fecha_salida_desde">
+    </label>
+    <label class="campo-filtro"><span>Buscar serial</span>
+      <input type="search" data-filtro="serial" placeholder="PARSUN-0001…" style="min-width:260px">
+    </label>
+  </div>
+  <input type="hidden" id="filtro-estado" data-filtro="estado" value="">
+</div>

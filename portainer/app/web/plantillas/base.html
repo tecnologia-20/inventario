@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Inventario Parsun{% endblock %} · FONPESCA</title>
+  <link rel="stylesheet" href="/estaticos/tema.css">
+</head>
+<body>
+{% block cuerpo %}
+<!-- Iconos del menú (trazo heredado de .ico; FASE 9) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="ico-tablero" viewBox="0 0 24 24">
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/>
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>
+  </symbol>
+  <symbol id="ico-motores" viewBox="0 0 24 24">
+    <path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4"/><path d="M12 11v10"/>
+  </symbol>
+  <symbol id="ico-asignaciones" viewBox="0 0 24 24">
+    <path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/>
+  </symbol>
+  <symbol id="ico-beneficiarios" viewBox="0 0 24 24">
+    <circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5c.5-3.2 2.8-5 5.5-5s5 1.8 5.5 5"/>
+    <path d="M16 6.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.8c1.8.7 3 2.3 3.4 4.7"/>
+  </symbol>
+  <symbol id="ico-reporte" viewBox="0 0 24 24">
+    <path d="M6.5 3.5h7l4 4v13h-11z"/><path d="M13.5 3.5v4h4"/><path d="M9 12.5h6M9 16h6"/>
+  </symbol>
+  <symbol id="ico-usuarios" viewBox="0 0 24 24">
+    <circle cx="12" cy="8.5" r="3.4"/><path d="M5.5 20c.7-3.5 3.3-5.4 6.5-5.4s5.8 1.9 6.5 5.4"/>
+  </symbol>
+  <symbol id="ico-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+<div class="aplicacion">
+  <aside class="sidebar" id="sidebar" aria-label="Menú lateral">
+    <div class="sidebar-cabecera">
+      <a class="marca" href="/" title="Ir al Tablero">
+        <img class="marca-img" src="/estaticos/logo_fonpesca.jpg" alt="FONPESCA">
+        <span class="marca-texto">
+          <strong>Inventario Parsun</strong>
+          <small>Gestión de motores</small>
+        </span>
+      </a>
+    </div>
+
+    <div class="sidebar-contenido" id="sidebar-contenido">
+      {% if es_admin %}
+      <a class="cta-lateral" href="/motores/nuevo">
+        <svg class="ico" aria-hidden="true"><use href="#ico-mas"/></svg>
+        Ingreso de motores
+      </a>
+      {% endif %}
+
+      <nav class="nav-lateral" aria-label="Secciones">
+        <p class="nav-etiqueta">Menú</p>
+        <a class="nav-enlace {% if ruta == '/' %}activo{% endif %}" href="/">
+          <svg class="ico" aria-hidden="true"><use href="#ico-tablero"/></svg>Tablero</a>
+        <a class="nav-enlace {% if ruta.startswith('/motores') %}activo{% endif %}" href="/motores">
+          <svg class="ico" aria-hidden="true"><use href="#ico-motores"/></svg>Motores</a>
+        <a class="nav-enlace {% if ruta.startswith('/asignaciones') %}activo{% endif %}" href="/asignaciones">
+          <svg class="ico" aria-hidden="true"><use href="#ico-asignaciones"/></svg>Asignaciones</a>
+        <a class="nav-enlace nav-sub {% if ruta.startswith('/asignaciones/vigentes') %}activo{% endif %}"
+           href="/asignaciones/vigentes" {% if ruta == '/asignaciones/vigentes' %}aria-current="page"{% endif %}>
+          <span class="nav-sub-marca" aria-hidden="true">└</span>Vigentes</a>
+        <a class="nav-enlace {% if ruta.startswith('/beneficiarios') %}activo{% endif %}" href="/beneficiarios">
+          <svg class="ico" aria-hidden="true"><use href="#ico-beneficiarios"/></svg>Beneficiarios</a>
+        <a class="nav-enlace {% if ruta == '/reportes' %}activo{% endif %}" href="/reportes">
+          <svg class="ico" aria-hidden="true"><use href="#ico-reporte"/></svg>Reportes</a>
+        {% if es_admin %}
+        <a class="nav-enlace {% if ruta == '/usuarios' %}activo{% endif %}" href="/usuarios">
+          <svg class="ico" aria-hidden="true"><use href="#ico-usuarios"/></svg>Usuarios</a>
+        {% endif %}
+      </nav>
+    </div>
+
+    <div class="sidebar-pie">
+      <button class="btn btn-primario btn-reporte" type="button" onclick="emitirReporte()">
+        📄 Emitir Reporte
+      </button>
+      <div class="sesion">
+        <span class="sesion-nombre">{{ usuario.nombre_completo if usuario else '' }}</span>
+        <span class="badge-rol">{{ usuario.rol if usuario else '' }}</span>
+      </div>
+      {% if usuario and usuario.debe_cambiar_pwd %}
+      <a class="aviso-cambio" href="/cambiar-password">⚑ Cambiar contraseña</a>
+      {% endif %}
+      <button class="btn btn-sm" type="button" onclick="cerrarSesion()">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <main class="contenedor">
+    {% block contenido %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/estaticos/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block titulo %}Beneficiarios{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between">
+  <h1>Beneficiarios</h1>
+  {% if es_admin %}
+  <a class="btn btn-primario" href="/beneficiarios/nuevo">＋ Nuevo beneficiario</a>
+  {% endif %}
+</div>
+
+<div class="filtros">
+  <label class="campo-filtro"><span>Buscar</span>
+    <input type="search" id="buscar" placeholder="cédula o nombre" style="min-width:260px">
+  </label>
+  <label class="campo-filtro"><span>CONPPA</span>
+    <select id="filtro-conppa-ben"><option value="">Todas</option></select>
+  </label>
+  <label class="campo-filtro"><span>Estado</span>
+    <select id="filtro-estado-ben"><option value="">Todos</option></select>
+  </label>
+</div>
+
+<div class="tabla-contenedor">
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre / Razón social</th><th>Cédula / RIF</th><th>Tipo</th><th>Sexo</th><th>Edad</th>
+        <th>CONPPA</th><th>Municipio</th><th>Estado</th><th></th>
+      </tr>
+    </thead>
+    <tbody id="cuerpo-beneficiarios"><tr><td class="vacio" colspan="9">Cargando…</td></tr></tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function recargar() {
+  const params = new URLSearchParams();
+  const q = $("#buscar").value.trim();
+  const conppa = $("#filtro-conppa-ben").value;
+  const estado = $("#filtro-estado-ben").value;
+  if (q) params.set("q", q);
+  if (conppa) params.set("conppa_id", conppa);
+  if (estado) params.set("estado_id", estado);
+  try {
+    const { items } = await api(`/beneficiarios?${params}`);
+    $("#cuerpo-beneficiarios").innerHTML = items.length ? items.map((b) => `
+      <tr>
+        <td><a href="/beneficiarios/${b.id}">${esc(b.nombre_razon_social)}</a></td>
+        <td>${esc(b.cedula_rif)}</td>
+        <td class="tenue">${esc(b.tipo)}</td>
+        <td class="tenue">${b.sexo === "M" ? "Hombre" : b.sexo === "F" ? "Mujer" : "—"}</td>
+        <td class="tenue">${b.edad ?? "—"}</td>
+        <td class="tenue">${esc(b.conppa_nombre || "—")}</td>
+        <td class="tenue">${esc(b.municipio || "—")}</td>
+        <td class="tenue">${esc(b.estado_geo || "—")}</td>
+        <td>{% if es_admin %}<button class="btn btn-sm btn-peligro" data-eliminar="${b.id}" type="button">Eliminar</button>{% endif %}</td>
+      </tr>`).join("")
+      : `<tr><td class="vacio" colspan="9">Sin registros para este filtro</td></tr>`;
+    {% if es_admin %}
+    $$("[data-eliminar]").forEach((btn) => btn.addEventListener("click", async () => {
+      const c = await confirmarAccion({ titulo: "Eliminar beneficiario", texto: "Sólo es posible si no tiene motores asociados (409 EN_USO).", confirmarTexto: "Eliminar" });
+      if (!c) return;
+      try {
+        await api(`/beneficiarios/${btn.dataset.eliminar}`, { method: "DELETE" });
+        notificar("Beneficiario eliminado", "ok");
+        recargar();
+      } catch (err) { notificarError(err); }
+    }));
+    {% endif %}
+  } catch (err) { notificarError(err); }
+}
+
+let reloj = null;
+$("#buscar").addEventListener("input", () => { clearTimeout(reloj); reloj = setTimeout(recargar, 300); });
+$("#filtro-conppa-ben").addEventListener("change", recargar);
+$("#filtro-estado-ben").addEventListener("change", recargar);
+
+(async () => {
+  try {
+    const [conppas, estados] = await Promise.all([
+      api("/conppas"), api("/catalogos/estados")]);
+    $("#filtro-conppa-ben").innerHTML = `<option value="">Todas</option>` +
+      conppas.items.map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join("");
+    $("#filtro-estado-ben").innerHTML = `<option value="">Todos</option>` +
+      estados.items.map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join("");
+  } catch (err) { notificarError(err); }
+  recargar();
+})();
+</script>
+{% endblock %}
